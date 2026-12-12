@@ -1,6 +1,10 @@
 # trp27.github.io
 github pages
 
+## Other tools
+
+- **PDF Merger**: combine several PDF files into one, hosted separately on Cloudflare Workers at https://pdfmerger.traderp27.workers.dev/ and linked from the site's home page.
+
 ## Math Practice Lab (`tools/math-worksheet/`)
 
 A static single-page app with no build step and no dependencies.
