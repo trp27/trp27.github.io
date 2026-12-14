@@ -1,6 +1,6 @@
 // Skills added to cover the FCPS (Virginia SOL) year-at-a-glance: counting, calendar, coins,
 // geometry words, input/output tables, probability, data statistics, coordinates and exponents.
-import { ri, pick, shuffle, fmt, fr, P, num, mc, fracAns, R, name, money } from './util.js';
+import { ri, rand, pick, shuffle, fmt, fr, P, num, mc, fracAns, R, name, money } from './util.js';
 
 const LINE = '#1f2544', FILL = '#7c5cff', SOFT = '#ede8ff';
 const svg = (w, h, body) => `<svg class="viz" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-hidden="true">${body}</svg>`;
@@ -54,7 +54,7 @@ const counting = (kind) => () => {
     return P(`How many <b>tens</b> are in ${n}?`, num(t), [`${n} is ${t} tens and ${n % 10} ones.`, `So there are <b>${t}</b> tens.`], tip, { diagnose: (u) => (u.v === n % 10 ? 'That is the ones digit. The tens digit is the one on the left.' : null) });
   }
   if (kind === 'skip') {
-    const step = pick([2, 5, 10, 25, 100]), back = step === 10 && Math.random() < 0.4;
+    const step = pick([2, 5, 10, 25, 100]), back = step === 10 && rand() < 0.4;
     const max = step === 2 ? 50 : step === 100 ? 1000 : 200;
     const len = 4;
     let start = step * ri(0, Math.floor(max / step) - len);
@@ -72,17 +72,17 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const near = (list, i, right) => mc(right, shuffle([-2, -1, 1, 2, 3].map((k) => list[(i + k + list.length * 2) % list.length]).filter((x) => x !== right)).slice(0, 3));
 const calendar = (kind) => () => {
   if (kind === 'days') {
-    if (Math.random() < 0.15) return P('How many days are in one week?', num(7), ['Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday.', 'That is <b>7</b> days.'], 'Say the days of the week in order and count them on your fingers.');
-    const i = ri(0, 6), after = Math.random() < 0.5, j = (i + (after ? 1 : 6)) % 7;
+    if (rand() < 0.15) return P('How many days are in one week?', num(7), ['Sunday, Monday, Tuesday, Wednesday, Thursday, Friday, Saturday.', 'That is <b>7</b> days.'], 'Say the days of the week in order and count them on your fingers.');
+    const i = ri(0, 6), after = rand() < 0.5, j = (i + (after ? 1 : 6)) % 7;
     return P(`What day comes just <b>${after ? 'after' : 'before'}</b> ${DAYS[i]}?`, near(DAYS, j, DAYS[j]), [`The days go in order: ${DAYS.join(', ')}, then back to Sunday.`, `The day just ${after ? 'after' : 'before'} ${DAYS[i]} is <b>${DAYS[j]}</b>.`], 'Say the days of the week in order. After Saturday comes Sunday again.');
   }
   if (kind === 'months') {
-    if (Math.random() < 0.15) return P('How many months are in one year?', num(12), ['January to December.', 'That is <b>12</b> months.'], 'A year has 12 months and about 52 weeks.');
-    const i = ri(0, 11), after = Math.random() < 0.5, j = (i + (after ? 1 : 11)) % 12;
+    if (rand() < 0.15) return P('How many months are in one year?', num(12), ['January to December.', 'That is <b>12</b> months.'], 'A year has 12 months and about 52 weeks.');
+    const i = ri(0, 11), after = rand() < 0.5, j = (i + (after ? 1 : 11)) % 12;
     return P(`What month comes just <b>${after ? 'after' : 'before'}</b> ${MONTHS[i]}?`, near(MONTHS, j, MONTHS[j]), [`The months go in order: ${MONTHS.join(', ')}.`, `The month just ${after ? 'after' : 'before'} ${MONTHS[i]} is <b>${MONTHS[j]}</b>.`], 'Say the months in order. After December the next year starts with January.');
   }
   if (kind === 'ordinal') {
-    if (Math.random() < 0.4) {
+    if (rand() < 0.4) {
       const k = ri(0, 6);
       return P(`If the week starts on Sunday, what is the <b>${ORD[k]}</b> day of the week?`, near(DAYS, k, DAYS[k]), [`Count the days: ${DAYS.slice(0, k + 1).map((d, i) => `${ORD[i]} ${d}`).join(', ')}.`, `The ${ORD[k]} day is <b>${DAYS[k]}</b>.`], 'First, second, third... tell the position of something in order.');
     }
@@ -144,7 +144,7 @@ const coins = (kind) => () => {
 // ---------------------------------------------------------------- geometry words
 const POLY = ['', '', '', 'triangle', 'quadrilateral', 'pentagon', 'hexagon', 'heptagon', 'octagon', 'nonagon', 'decagon'];
 const regPoly = (n) => {
-  const c = 60, r = 52, rot = Math.random() * Math.PI;
+  const c = 60, r = 52, rot = rand() * Math.PI;
   const pts = Array.from({ length: n }, (_, i) => { const a = rot + (i / n) * 2 * Math.PI; return `${(c + r * Math.cos(a)).toFixed(1)},${(c + r * Math.sin(a)).toFixed(1)}`; });
   return svg(120, 120, `<polygon points="${pts.join(' ')}" fill="${SOFT}" stroke="${LINE}" stroke-width="2.5"/>`);
 };
@@ -171,14 +171,14 @@ const QUADS = {
 const geom = (kind) => () => {
   if (kind === 'polygon') {
     const n = ri(3, 10);
-    if (Math.random() < 0.3) return P(`How many sides does a <b>${POLY[n]}</b> have?`, num(n), [`A ${POLY[n]} has <b>${n}</b> sides and ${n} vertices.`], 'tri = 3, quad = 4, penta = 5, hexa = 6, hepta = 7, octa = 8, nona = 9, deca = 10.');
+    if (rand() < 0.3) return P(`How many sides does a <b>${POLY[n]}</b> have?`, num(n), [`A ${POLY[n]} has <b>${n}</b> sides and ${n} vertices.`], 'tri = 3, quad = 4, penta = 5, hexa = 6, hepta = 7, octa = 8, nona = 9, deca = 10.');
     const opts = POLY.slice(3);
     const near3 = shuffle(opts.filter((o) => o !== POLY[n] && Math.abs(opts.indexOf(o) + 3 - n) <= 2)).slice(0, 3);
     const list = opts.filter((o) => o === POLY[n] || near3.includes(o));
     return P('What is the name of this polygon?', choice(list, list.indexOf(POLY[n])), [`Count the sides: there are <b>${n}</b>.`, `A polygon with ${n} sides is a <b>${POLY[n]}</b>.`], 'Count the straight sides, then use the prefix: tri 3, quad 4, penta 5, hexa 6, hepta 7, octa 8, nona 9, deca 10.', { visual: regPoly(n) });
   }
   if (kind === 'lines') {
-    if (Math.random() < 0.25) { const [w, n] = pick([['line segment', 2], ['ray', 1], ['line', 0]]); return P(`How many <b>endpoints</b> does a <b>${w}</b> have?`, num(n), [`A line segment has 2 endpoints. A ray has 1 endpoint and goes on forever one way. A line has no endpoints and goes on forever both ways.`, `So a ${w} has <b>${n}</b>.`], 'An arrow means "keeps going forever". A dot at the end is an endpoint.'); }
+    if (rand() < 0.25) { const [w, n] = pick([['line segment', 2], ['ray', 1], ['line', 0]]); return P(`How many <b>endpoints</b> does a <b>${w}</b> have?`, num(n), [`A line segment has 2 endpoints. A ray has 1 endpoint and goes on forever one way. A line has no endpoints and goes on forever both ways.`, `So a ${w} has <b>${n}</b>.`], 'An arrow means "keeps going forever". A dot at the end is an endpoint.'); }
     const k = pick(['segment', 'ray', 'line', 'angle', 'point']), nm = { segment: 'line segment', ray: 'ray', line: 'line', angle: 'angle', point: 'point' }[k];
     const why = { segment: 'It has two endpoints, so it stops at both ends.', ray: 'It has one endpoint and an arrow, so it goes on forever in one direction.', line: 'It has arrows at both ends, so it goes on forever in both directions.', angle: 'Two rays meet at one endpoint called the vertex.', point: 'It is a single exact location, shown by a dot.' }[k];
     return P('What is this called?', ordered(['point', 'line', 'line segment', 'ray', 'angle'], nm), [why, `It is a <b>${nm}</b>.`], 'Look at the ends: arrows go on forever, dots are endpoints.', { visual: figure(k) });
@@ -199,7 +199,7 @@ const geom = (kind) => () => {
     return P(`A quadrilateral has <b>${QUADS[k].d}</b>. What is it?`, ordered(names, k), steps, 'Check for right angles, equal sides and parallel sides.');
   }
   // triangles
-  if (Math.random() < 0.5) {
+  if (rand() < 0.5) {
     const k = pick(['equilateral', 'isosceles', 'scalene']);
     let s; if (k === 'equilateral') { const a = ri(3, 12); s = [a, a, a]; } else if (k === 'isosceles') { let a, b; do { a = ri(4, 12); b = ri(2, 2 * a - 1); } while (b === a); s = shuffle([a, a, b]); } else { do s = [ri(3, 12), ri(3, 12), ri(3, 12)]; while (new Set(s).size < 3 || Math.max(...s) * 2 >= s[0] + s[1] + s[2]); }
     const u = pick(['cm', 'in']);
@@ -240,7 +240,7 @@ const io = (kind) => () => {
     for (const k of shuffle(kinds)) { if (wrong.size >= 3) break; const r2 = RULES[k](); if (r2.t !== rule.t) wrong.add(r2.t); }
     return P('What is the rule for this table?', mc(rule.t, [...wrong].slice(0, 3)), [`Try the rule "${rule.t}" on every column: ${ins.map((x) => `${x} → ${rule.f(x)}`).join(', ')}.`, `It works every time, so the rule is <b>${rule.t}</b>.`], tip, { visual: ioTable(ins, ins.map(rule.f)) });
   }
-  if (Math.random() < 0.3) {
+  if (rand() < 0.3) {
     const last = ins[3];
     return P(`The rule is <b>${rule.t}</b>. What input gives the output <b>${rule.f(last)}</b>?`, num(last), [`Work backwards: undo "${rule.t}".`, `The answer is <b>${last}</b>. Check: ${last} → ${rule.f(last)}.`], 'To find a missing input, do the opposite of the rule.', { visual: ioTable([...ins.slice(0, 3), '?'], ins.map(rule.f)) });
   }
@@ -266,7 +266,7 @@ const prob = (kind) => () => {
     return P(q, num(a * b), [`Each of the ${a} choices can go with each of the ${b} choices.`, `Multiply: ${a} × ${b} = <b>${a * b}</b>.`, 'A tree diagram or a list shows the same thing.'], 'Fundamental Counting Principle: when you make one choice and then another, multiply the number of options.', { diagnose: (u) => (u.v === a + b ? 'Each first choice pairs with every second choice, so multiply instead of adding.' : null) });
   }
   let counts; do counts = [ri(0, 6), ri(0, 6), ri(0, 4)]; while (counts.reduce((s, x) => s + x, 0) < 4 || counts.filter((x) => x > 0).length < 2);
-  if (kind === 0 && Math.random() < 0.25) counts = [ri(4, 10), 0, 0];
+  if (kind === 0 && rand() < 0.25) counts = [ri(4, 10), 0, 0];
   const total = counts.reduce((s, x) => s + x, 0), present = counts.map((n, i) => (n || kind === 0 ? i : -1)).filter((i) => i >= 0);
   const c = kind === 0 ? pick([0, 1, 2]) : pick(present), n = counts[c], col = COLORS[c][0];
   const desc = counts.map((k, i) => (k ? `${k} ${COLORS[i][0]}` : null)).filter(Boolean).join(', ');
@@ -282,7 +282,7 @@ const stats = (kind) => () => {
   const label = pick(['Quiz scores', 'Points scored', 'Books read', 'Minutes of reading', 'Goals scored']);
   const measure = kind === 4 ? pick(['range', 'mode', 'median', 'mean']) : ['range', 'mode', 'median', 'mean'][kind];
   let vals;
-  if (measure === 'mode') { const m = ri(2, 15); const others = shuffle(Array.from({ length: 20 }, (_, i) => i + 1).filter((x) => x !== m)).slice(0, ri(3, 5)); vals = shuffle([m, m, ...(Math.random() < 0.4 ? [m] : []), ...others]); }
+  if (measure === 'mode') { const m = ri(2, 15); const others = shuffle(Array.from({ length: 20 }, (_, i) => i + 1).filter((x) => x !== m)).slice(0, ri(3, 5)); vals = shuffle([m, m, ...(rand() < 0.4 ? [m] : []), ...others]); }
   else if (measure === 'mean') { const n = ri(3, 6), mean = ri(4, 20); do { vals = Array.from({ length: n - 1 }, () => mean + ri(-Math.min(mean - 1, 8), 8)); vals.push(mean * n - vals.reduce((s, x) => s + x, 0)); } while (vals[n - 1] < 1); vals = shuffle(vals); }
   else { const n = measure === 'median' && kind !== 4 ? pick([5, 7]) : ri(5, 8); vals = Array.from({ length: n }, () => ri(1, 30)); }
   const sorted = [...vals].sort((a, b) => a - b), n = vals.length;
@@ -314,7 +314,7 @@ const pair = (x, y) => `(${x}, ${y})`.replace(/-/g, '−');
 const coords = (kind) => () => {
   const tip = 'Start at the origin (0, 0). The first number tells how far to go across (x), the second how far to go up (y).';
   const four = kind === 3, lo = four ? -6 : 0, hi = four ? 6 : 10;
-  const rp = () => { let x, y; do { x = ri(four ? -6 : 1, hi); y = ri(four ? -6 : 1, hi); } while (x === y || (four && (x === 0 || y === 0 || Math.abs(x) === Math.abs(y) || (x > 0 && y > 0 && Math.random() < 0.8)))); return [x, y]; };
+  const rp = () => { let x, y; do { x = ri(four ? -6 : 1, hi); y = ri(four ? -6 : 1, hi); } while (x === y || (four && (x === 0 || y === 0 || Math.abs(x) === Math.abs(y) || (x > 0 && y > 0 && rand() < 0.8)))); return [x, y]; };
   if (kind === 0 || kind === 3) {
     const [x, y] = rp(), l = pick(['A', 'B', 'P', 'Q']);
     const how = (v, axis) => (axis === 'x' ? (v < 0 ? `${-v} left` : `${v} right`) : (v < 0 ? `${-v} down` : `${v} up`));
@@ -326,7 +326,7 @@ const coords = (kind) => () => {
     const order = shuffle(pts), labels = ['A', 'B', 'C', 'D'], k = order.findIndex((p) => p[0] === x && p[1] === y);
     return P(`Which point is at <b>${pair(x, y)}</b>?`, choice(labels, k), [`Go ${x} across, then ${y} up.`, `You land on point <b>${labels[k]}</b>.`], tip, { visual: grid(order.map((p, i) => [p[0], p[1], labels[i]]), lo, hi), diagnose: (u) => (order[u.i] && order[u.i][0] === y && order[u.i][1] === x ? 'That point is at the swapped coordinates. Go across first, then up.' : null) });
   }
-  const same = Math.random() < 0.5, c = ri(1, 9); let a = ri(0, 10), b; do b = ri(0, 10); while (Math.abs(a - b) < 2);
+  const same = rand() < 0.5, c = ri(1, 9); let a = ri(0, 10), b; do b = ri(0, 10); while (Math.abs(a - b) < 2);
   const P1 = same ? [c, a] : [a, c], P2 = same ? [c, b] : [b, c];
   return P(`How many units apart are <b>A ${pair(...P1)}</b> and <b>B ${pair(...P2)}</b>?`, num(Math.abs(a - b)), [`The ${same ? 'x' : 'y'} numbers are the same, so the points are on the same ${same ? 'vertical' : 'horizontal'} line.`, `Subtract the other numbers: ${Math.max(a, b)} − ${Math.min(a, b)} = <b>${Math.abs(a - b)}</b> units.`], 'When two points share an x or a y number, the distance is the difference of the numbers that change.', { visual: grid([[...P1, 'A'], [...P2, 'B']], 0, 10) });
 };
@@ -335,9 +335,9 @@ const coords = (kind) => () => {
 const sup = (b, e) => `${b}<sup>${e}</sup>`;
 const expo = (kind) => () => {
   if (kind === 0) { const n = ri(2, 12); return P(`<b>${sup(n, 2)}</b> = ?`, num(n * n), [`${sup(n, 2)} means ${n} × ${n}.`, `${n} × ${n} = <b>${n * n}</b>`], 'A small raised 2 means "squared": multiply the number by itself.', { diagnose: (u) => (u.v === 2 * n ? `${sup(n, 2)} is ${n} × ${n}, not ${n} × 2.` : null) }); }
-  if (kind === 1) { const k = ri(1, 6), v = 10 ** k; return Math.random() < 0.5 ? P(`<b>${sup(10, k)}</b> = ?`, num(v), [`${sup(10, k)} means ${Array(k).fill(10).join(' × ')}.`, `That is 1 followed by ${k} zero${k > 1 ? 's' : ''}: <b>${fmt(v)}</b>.`], 'A power of 10 is 1 followed by as many zeros as the exponent.', { answerText: String(v) }) : P(`<b>${fmt(v)}</b> = 10 to the power of ?`, num(k), [`Count the zeros in ${fmt(v)}: there are ${k}.`, `So ${fmt(v)} = ${sup(10, k)}. The exponent is <b>${k}</b>.`], 'A power of 10 is 1 followed by as many zeros as the exponent.'); }
+  if (kind === 1) { const k = ri(1, 6), v = 10 ** k; return rand() < 0.5 ? P(`<b>${sup(10, k)}</b> = ?`, num(v), [`${sup(10, k)} means ${Array(k).fill(10).join(' × ')}.`, `That is 1 followed by ${k} zero${k > 1 ? 's' : ''}: <b>${fmt(v)}</b>.`], 'A power of 10 is 1 followed by as many zeros as the exponent.', { answerText: String(v) }) : P(`<b>${fmt(v)}</b> = 10 to the power of ?`, num(k), [`Count the zeros in ${fmt(v)}: there are ${k}.`, `So ${fmt(v)} = ${sup(10, k)}. The exponent is <b>${k}</b>.`], 'A power of 10 is 1 followed by as many zeros as the exponent.'); }
   if (kind === 2) { let b, e; do { b = ri(2, 6); e = ri(2, 5); } while (b ** e > 1000); return P(`<b>${sup(b, e)}</b> = ?`, num(b ** e), [`${sup(b, e)} means ${Array(e).fill(b).join(' × ')}.`, `Multiply step by step: ${Array.from({ length: e }, (_, i) => b ** (i + 1)).join(', ')}. So the answer is <b>${b ** e}</b>.`], 'The exponent tells how many times to use the base as a factor.', { diagnose: (u) => (u.v === b * e ? `${sup(b, e)} is not ${b} × ${e}. Multiply ${b} by itself ${e} times.` : null) }); }
-  if (Math.random() < 0.4) { const n = ri(5, 120), r = Math.round(Math.sqrt(n)), yes = r * r === n; return P(`Is <b>${n}</b> a perfect square?`, choice(['yes', 'no'], yes ? 0 : 1), [yes ? `${r} × ${r} = ${n}.` : `${Math.floor(Math.sqrt(n))} × ${Math.floor(Math.sqrt(n))} = ${Math.floor(Math.sqrt(n)) ** 2} and ${Math.ceil(Math.sqrt(n))} × ${Math.ceil(Math.sqrt(n))} = ${Math.ceil(Math.sqrt(n)) ** 2}. ${n} is in between.`, `So the answer is <b>${yes ? 'yes' : 'no'}</b>.`], 'A perfect square is a whole number times itself: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144.'); }
+  if (rand() < 0.4) { const n = ri(5, 120), r = Math.round(Math.sqrt(n)), yes = r * r === n; return P(`Is <b>${n}</b> a perfect square?`, choice(['yes', 'no'], yes ? 0 : 1), [yes ? `${r} × ${r} = ${n}.` : `${Math.floor(Math.sqrt(n))} × ${Math.floor(Math.sqrt(n))} = ${Math.floor(Math.sqrt(n)) ** 2} and ${Math.ceil(Math.sqrt(n))} × ${Math.ceil(Math.sqrt(n))} = ${Math.ceil(Math.sqrt(n)) ** 2}. ${n} is in between.`, `So the answer is <b>${yes ? 'yes' : 'no'}</b>.`], 'A perfect square is a whole number times itself: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144.'); }
   const r = ri(2, 12); return P(`<b>?<sup>2</sup> = ${r * r}</b>`, num(r), [`Which number times itself makes ${r * r}?`, `${r} × ${r} = ${r * r}, so the answer is <b>${r}</b>.`], 'Know your square numbers: 1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144.', { diagnose: (u) => (u.v === (r * r) / 2 ? 'Squaring is not doubling. Find a number that times itself makes it.' : null) });
 };
 

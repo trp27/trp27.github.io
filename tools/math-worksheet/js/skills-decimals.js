@@ -1,9 +1,10 @@
 // Decimals, percent, ratio, rate and average.
-import { ri, pick, shuffle, gcd, D, fr, simp, P, num, cmpAns, fracAns, BLANK, R, name, twoNames, item } from './util.js';
+import { barModel } from './visuals.js';
+import { ri, rand, pick, shuffle, gcd, D, fr, simp, P, num, cmpAns, fracAns, BLANK, R, name, twoNames, item } from './util.js';
 
 const decBasics = (kind) => () => {
   if (kind === 'tenths' || kind === 'hundredths') {
-    const dp = kind === 'tenths' ? 1 : 2, den = 10 ** dp, n = ri(1, den - 1), w = Math.random() < 0.3 ? ri(1, 9) : 0;
+    const dp = kind === 'tenths' ? 1 : 2, den = 10 ** dp, n = ri(1, den - 1), w = rand() < 0.3 ? ri(1, 9) : 0;
     const col = dp === 1 ? 'tenths' : 'hundredths';
     return P(`Write as a decimal: ${w ? `<span class="mxw">${w}</span>` : ''}${fr(n, den)}`, num((w * den + n) / den), [
       `${fr(n, den)} means ${n} ${col}.`,
@@ -31,8 +32,8 @@ const decBasics = (kind) => () => {
 
 const cmpDec = (kind) => () => {
   let a, b, dpa, dpb;
-  if (kind === 1) { dpa = dpb = 1; a = ri(1, 99); b = Math.random() < 0.15 ? a : ri(1, 99); }
-  else if (kind === 2) { dpa = 1; dpb = 2; a = ri(1, 9); b = Math.random() < 0.15 ? a * 10 : a * 10 + pick([-9, -5, -1, 1, 5, 8, 15, -15]); if (b <= 0) b = a * 10 + 3; const w = ri(0, 5); a += w * 10; b += w * 100; if (Math.random() < 0.5) { [a, b] = [b, a]; [dpa, dpb] = [dpb, dpa]; } }
+  if (kind === 1) { dpa = dpb = 1; a = ri(1, 99); b = rand() < 0.15 ? a : ri(1, 99); }
+  else if (kind === 2) { dpa = 1; dpb = 2; a = ri(1, 9); b = rand() < 0.15 ? a * 10 : a * 10 + pick([-9, -5, -1, 1, 5, 8, 15, -15]); if (b <= 0) b = a * 10 + 3; const w = ri(0, 5); a += w * 10; b += w * 100; if (rand() < 0.5) { [a, b] = [b, a]; [dpa, dpb] = [dpb, dpa]; } }
   else { dpa = pick([1, 2, 3]); dpb = pick([2, 3]); const w = ri(0, 9); a = w * 10 ** dpa + ri(1, 10 ** dpa - 1); b = w * 10 ** dpb + ri(1, 10 ** dpb - 1); }
   const m = Math.max(dpa, dpb), A = a * 10 ** (m - dpa), B = b * 10 ** (m - dpb);
   const sa = D(a, dpa), sb = D(b, dpb), pad = (int) => (int / 10 ** m).toFixed(m);
@@ -99,7 +100,7 @@ const decDiv = (kind) => () => {
     steps = [`${d} goes into ${n} ${Math.floor(n / d)} ${Math.floor(n / d) === 1 ? 'time' : 'times'} with ${n % d} left over.`, `Do not stop at a remainder. Write ${n} as ${n}.${'0'.repeat(dp)} and keep dividing into the tenths${dp > 1 ? ' and hundredths' : ''}.`];
     tip = 'When a division does not come out exactly, add a decimal point and zeros and keep dividing.';
   } else {
-    const dv = pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 25]), qt = ri(2, 99), ddp = pick([1, 1, 2]), ndp = Math.random() < 0.5 ? ddp : ddp - 1 + ri(0, 1);
+    const dv = pick([2, 3, 4, 5, 6, 7, 8, 9, 12, 15, 25]), qt = ri(2, 99), ddp = pick([1, 1, 2]), ndp = rand() < 0.5 ? ddp : ddp - 1 + ri(0, 1);
     // (qt*dv / 10^ndp) ÷ (dv / 10^ddp) = qt * 10^(ddp-ndp)
     q = `${D(qt * dv, ndp)} ÷ ${D(dv, ddp)}`; ansInt = qt; ansDp = ndp - ddp; if (ansDp < 0) { ansInt = qt * 10 ** -ansDp; ansDp = 0; }
     steps = [`Make the divisor a whole number. Multiply both numbers by ${10 ** ddp}: ${D(qt * dv, ndp)} ÷ ${D(dv, ddp)} = ${D(qt * dv * 10 ** ddp, ndp)} ÷ ${dv}.`, `Now divide: ${D(qt * dv * 10 ** ddp, ndp)} ÷ ${dv} = ${D(ansInt, ansDp)}.`];
@@ -129,7 +130,7 @@ const percent = (kind) => () => {
       { diagnose: (u) => (Math.abs(u.v - p * base) < 1e-9 ? 'You multiplied but did not divide by 100. Percent means out of 100.' : Math.abs(u.v - (base - ans)) < 1e-9 ? `That is what is left after taking away ${p}%. The question asks for ${p}% itself.` : null) });
   }
   if (kind === 'change') {
-    const p = pick([10, 20, 25, 30, 40, 50, 15, 5]), price = ri(2, 40) * 20, off = (p * price) / 100, up = Math.random() < 0.4;
+    const p = pick([10, 20, 25, 30, 40, 50, 15, 5]), price = ri(2, 40) * 20, off = (p * price) / 100, up = rand() < 0.4;
     return P(up ? `A club had <b>${price}</b> members. The number went up by <b>${p}%</b>. How many members are there now?` : `A jacket costs <b>${cur}${price}</b>. It is on sale at <b>${p}% off</b>. What is the sale price?`,
       num(up ? price + off : price - off, up ? {} : { prefix: cur }), [`Find ${p}% of ${price}: ${price} × ${p} ÷ 100 = ${off}.`, up ? `Add the increase: ${price} + ${off} = <b>${price + off}</b>.` : `Take the discount off the price: ${price} − ${off} = <b>${cur}${price - off}</b>.`],
       'Read what the question wants: the percent amount itself, or the new total after the change. It takes two steps to get the new total.',
@@ -149,12 +150,12 @@ const ratio = (kind) => () => {
       { diagnose: (u) => (u.a * b === u.b * a && u.a !== a ? 'That ratio is equal, but it can be made simpler still.' : u.a === b && u.b === a ? 'The order matters in a ratio. Keep the parts in the same order as the question.' : null) });
   }
   if (kind === 'equiv') {
-    let a, b; do { a = ri(1, 9); b = ri(2, 9); } while (a === b); const k = ri(2, 9), first = Math.random() < 0.5;
+    let a, b; do { a = ri(1, 9); b = ri(2, 9); } while (a === b); const k = ri(2, 9), first = rand() < 0.5;
     return P(`Find the missing number:<br><b>${a} : ${b} = ${first ? BLANK : a * k} : ${first ? b * k : BLANK}</b>`, num(first ? a * k : b * k), [`Compare the parts you know: ${first ? b : a} × <b>${k}</b> = ${first ? b * k : a * k}.`, `Multiply the other part by ${k} as well: ${first ? a : b} × ${k} = <b>${first ? a * k : b * k}</b>.`], 'Equal ratios are made by multiplying or dividing both parts by the same number.');
   }
   if (kind === 'share') {
     let a, b; do { a = ri(1, 7); b = ri(1, 7); } while (a === b); const unit = ri(2, 12), total = (a + b) * unit, [n1, n2] = twoNames(), it = item();
-    return P(`${n1} and ${n2} share <b>${total}</b> ${it} in the ratio <b>${a} : ${b}</b>. How many does ${n1} get?`, num(a * unit), [`Add the parts of the ratio: ${a} + ${b} = ${a + b} equal units.`, `One unit is ${total} ÷ ${a + b} = ${unit}.`, `${n1} gets ${a} units: ${a} × ${unit} = <b>${a * unit}</b>. (${n2} gets ${b * unit}.)`], 'Add the ratio parts to find the number of units, find the value of one unit, then multiply.',
+    return P(`${n1} and ${n2} share <b>${total}</b> ${it} in the ratio <b>${a} : ${b}</b>. How many does ${n1} get?`, num(a * unit), [`Add the parts of the ratio: ${a} + ${b} = ${a + b} equal units.`, barModel([{ label: n1, units: a }, { label: n2, units: b }], `${total}`), `One unit is ${total} ÷ ${a + b} = ${unit}.`, `${n1} gets ${a} units: ${a} × ${unit} = <b>${a * unit}</b>. (${n2} gets ${b * unit}.)`], 'Add the ratio parts to find the number of units, find the value of one unit, then multiply.',
       { diagnose: (u) => (u.v === b * unit ? `That is ${n2}'s share. ${n1} is the first number in the ratio.` : u.v === total / a ? 'Divide the total by the sum of the ratio parts, not by one part.' : null) });
   }
   if (kind === 'unitary') {

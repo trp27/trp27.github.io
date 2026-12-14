@@ -1,5 +1,7 @@
 // Numbers & place value skills.
-import { ri, pick, shuffle, fmt, words, PLACES, P, num, cmpAns, mc, BLANK, R, D, cap } from './util.js';
+import { ri, rand, pick, shuffle, fmt, words, PLACES, P, num, cmpAns, mc, BLANK, R, D, cap } from './util.js';
+import { bondKey } from './facts.js';
+import { numberLine, baseTen } from './visuals.js';
 
 const digitAt = (n, i) => Math.floor(n / 10 ** i) % 10;
 const distinctDigits = (len) => {
@@ -8,10 +10,9 @@ const distinctDigits = (len) => {
   return +ds.join('');
 };
 
-const bonds = (target, tensOnly) => () => {
-  const a = tensOnly ? ri(1, target / 10 - 1) * 10 : ri(1, target - 1);
+const bondFact = (target, a) => {
   const b = target - a;
-  const first = Math.random() < 0.5;
+  const first = rand() < 0.5;
   const q = first ? `${BLANK} + ${a} = ${target}` : `${a} + ${BLANK} = ${target}`;
   return P(q, num(b), [
     `We need the number that joins with <b>${a}</b> to make <b>${target}</b>.`,
@@ -20,11 +21,17 @@ const bonds = (target, tensOnly) => () => {
   ], `Number bonds are pairs that make ${target}. Ask yourself: "How many more to reach ${target}?"`,
   { diagnose: (u) => (u.v === target + a ? `You added ${target} and ${a}. Here we need the missing part, so we subtract.` : null) });
 };
+const bonds = (target, tensOnly) => () => bondFact(target, tensOnly ? ri(1, target / 10 - 1) * 10 : ri(1, target - 1));
+// Bonds to 10, to 20 and tens to 100 are facts to remember; making 100 is a strategy.
+const BOND_LEVELS = [[10, 1], [20, 1], [100, 10]];
+const bondFacts = (lv) => { const L = BOND_LEVELS[lv]; if (!L) return []; const [T, s] = L; const out = []; for (let a = s; a <= T / 2; a += s) out.push(bondKey(T, a)); return out; };
+const bondMake = (k) => { const [, T, a] = k.split(':').map(Number); return bondFact(T, rand() < 0.5 ? a : T - a); };
 
 const valueOfDigit = (len) => () => {
   const n = distinctDigits(len), i = ri(0, len - 1), d = digitAt(n, i), v = d * 10 ** i;
   return P(`What is the <b>value</b> of the digit <b>${d}</b> in <b>${fmt(n)}</b>?`, num(v), [
     `Find where the ${d} sits. It is in the <b>${PLACES[i]}</b> place.`,
+    ...(len === 2 ? [`${fmt(n)} is ${digitAt(n, 1)} tens and ${digitAt(n, 0)} ones:`, baseTen(n)] : []),
     `A digit in the ${PLACES[i]} place is worth ${d} × ${fmt(10 ** i)} = <b>${fmt(v)}</b>.`,
   ], 'The value of a digit depends on its place. Name the place first, then multiply the digit by that place.',
   { diagnose: (u) => (u.v === d && i > 0 ? `${d} is the digit, but its value is bigger because it sits in the ${PLACES[i]} place.` : null) });
@@ -34,7 +41,7 @@ const expanded = (len) => () => {
   const n = distinctDigits(len);
   const parts = [];
   for (let i = len - 1; i >= 0; i--) parts.push(fmt(digitAt(n, i) * 10 ** i));
-  if (Math.random() < 0.5) {
+  if (rand() < 0.5) {
     return P(`Write as one number:<br><b>${parts.join(' + ')}</b>`, num(n), [
       'Each part fills one place: ' + parts.map((p, k) => `${p} (${PLACES[len - 1 - k]})`).join(', ') + '.',
       `Put the digits together in order: <b>${fmt(n)}</b>.`,
@@ -51,7 +58,7 @@ const expanded = (len) => () => {
 
 const wordsToFigures = (lo, hi) => () => {
   let n = ri(lo, hi);
-  if (Math.random() < 0.5) n -= n % 1000 - ri(1, 99); // force a zero in the hundreds place sometimes
+  if (rand() < 0.5) n -= n % 1000 - ri(1, 99); // force a zero in the hundreds place sometimes
   const w = words(n);
   const big = R().key === 'in' ? '1 lakh = 1,00,000 and 1 crore = 1,00,00,000' : '1 thousand = 1,000 and 1 million = 1,000,000';
   return P(`Write in figures:<br><b>${cap(w)}</b>`, num(n), [
@@ -63,7 +70,7 @@ const wordsToFigures = (lo, hi) => () => {
 
 const compareNums = (lo, hi, close) => () => {
   let a = ri(lo, hi), b;
-  const r = Math.random();
+  const r = rand();
   if (r < 0.12) b = a;
   else if (close && r < 0.7) {
     const s = String(a).split('');
@@ -91,10 +98,10 @@ const order = (lo, hi) => () => {
   const s = String(base).split('');
   while (set.size < 4) {
     const t = shuffle(s).join('');
-    const v = t[0] !== '0' && Math.random() < 0.6 ? +t : base + ri(-99, 99);
+    const v = t[0] !== '0' && rand() < 0.6 ? +t : base + ri(-99, 99);
     if (v > 0) set.add(v);
   }
-  const arr = shuffle([...set]), great = Math.random() < 0.5;
+  const arr = shuffle([...set]), great = rand() < 0.5;
   const target = great ? Math.max(...arr) : Math.min(...arr);
   const sorted = [...arr].sort((x, y) => x - y);
   return P(`Which number is the <b>${great ? 'greatest' : 'smallest'}</b>?`,
@@ -115,6 +122,7 @@ const roundWhole = (lo, hi, places) => () => {
     `${fmt(n)} lies between ${fmt(down)} and ${fmt(up)}.`,
     `Look at the digit to the right of the ${PLACES[p]} place: it is <b>${look}</b>.`,
     look >= 5 ? `${look} is 5 or more, so round <b>up</b> to <b>${fmt(up)}</b>.` : `${look} is less than 5, so round <b>down</b> to <b>${fmt(down)}</b>.`,
+    numberLine(down, up, [{ v: down, label: fmt(down) }, { v: down + unit / 2, label: `${fmt(down + unit / 2)} (halfway)` }, { v: up, label: fmt(up) }, { v: n, label: fmt(n), hi: true }].filter((m, i, arr) => i === 3 || m.v !== n), [], { step: unit / 10 }),
   ], 'Find the place you are rounding to, then look one digit to the right. 5 or more rounds up, 4 or less rounds down.',
   { diagnose: (u) => (u.v === (look >= 5 ? down : up) ? `You rounded the wrong way. The deciding digit is ${look}.` : u.v % unit !== 0 ? `The answer should be a multiple of ${fmt(unit)}, with zeros after the ${PLACES[p]} place.` : null) });
 };
@@ -140,7 +148,7 @@ const seq = (kind) => () => {
   const missEnd = kind !== 'middle';
   if (kind === 'skip') { const s = pick([2, 5, 10]), a = s * ri(0, 6); terms = [0, 1, 2, 3, 4].map((i) => a + s * i); rule = `add ${s} each time`; }
   else if (kind === 'any' || kind === 'middle') {
-    const s = pick([3, 4, 6, 7, 8, 9, 11, 25, 50]), back = Math.random() < 0.4, a = ri(1, 40);
+    const s = pick([3, 4, 6, 7, 8, 9, 11, 25, 50]), back = rand() < 0.4, a = ri(1, 40);
     terms = [0, 1, 2, 3, 4].map((i) => (back ? a + s * (6 - i) : a + s * i));
     rule = `${back ? 'subtract' : 'add'} ${s} each time`;
   } else if (kind === 'mult') { const m = pick([2, 3, 4, 5, 10]), a = ri(1, 5); terms = [0, 1, 2, 3, 4].map((i) => a * m ** i); rule = `multiply by ${m} each time`; }
@@ -161,7 +169,7 @@ const romanParts = (n) => { const out = []; for (const [v, r] of ROMAN) while (n
 const roman = (lo, hi) => () => {
   const n = ri(lo, hi), r = toRoman(n);
   const tip = 'I=1, V=5, X=10, L=50, C=100. A smaller letter before a bigger one means subtract (IV = 4, IX = 9, XL = 40).';
-  if (Math.random() < 0.5) {
+  if (rand() < 0.5) {
     return P(`Write the Roman numeral <b>${r}</b> as a number.`, num(n), [`Split it into parts: ${romanParts(n)}.`, `Add the parts: <b>${n}</b>.`], tip);
   }
   const wrong = new Set();
@@ -176,7 +184,7 @@ const neg = (n) => (n < 0 ? `−${-n}` : `${n}`);
 const integers = (kind) => () => {
   const tipLine = 'Picture a number line. Adding moves right, subtracting moves left, and subtracting a negative is the same as adding.';
   if (kind === 'cmp') {
-    const a = ri(-12, 12); let b = ri(-12, 12); if (Math.random() < 0.1) b = a;
+    const a = ri(-12, 12); let b = ri(-12, 12); if (rand() < 0.1) b = a;
     return P(`Compare: <b>${neg(a)}</b> ${BLANK} <b>${neg(b)}</b>`, cmpAns(a, b), [
       'On a number line, numbers get bigger as you move right.',
       a === b ? 'They are the same number.' : `${neg(Math.min(a, b))} is to the left of ${neg(Math.max(a, b))}, so it is smaller.`,
@@ -189,6 +197,7 @@ const integers = (kind) => () => {
       `Start at ${neg(a)} on the number line.`,
       b >= 0 ? `Adding ${b} moves ${b} steps to the <b>right</b>.` : `Adding a negative moves to the <b>left</b>: ${-b} steps.`,
       `You land on <b>${neg(a + b)}</b>.`,
+      numberLine(Math.min(a, a + b, 0) - 1, Math.max(a, a + b, 0) + 1, [{ v: 0, label: '0' }, { v: a, label: neg(a) }, { v: a + b, label: neg(a + b), hi: true }].filter((m, i, arr) => arr.findIndex((x) => x.v === m.v) === i || m.hi), [{ from: a, to: a + b, label: sgn(b) }]),
     ], tipLine, { diagnose: (u) => (u.v === -(a + b) && a + b !== 0 ? 'The size is right but check the sign. Which side of zero do you land on?' : null) });
   }
   return P(`<b>${neg(a)} − ${sgn(b)}</b> = ?`, num(a - b, { neg: true }), [
@@ -199,15 +208,16 @@ const integers = (kind) => () => {
 
 export default [
   { id: 'number-bonds', name: 'Number bonds', icon: '🔗', strand: 'Numbers & Place Value', grades: [1, 2],
+    keywords: 'number bonds pairs make ten facts', facts: bondFacts, make: bondMake,
     levels: [{ name: 'Make 10', gen: bonds(10) }, { name: 'Make 20', gen: bonds(20) }, { name: 'Tens that make 100', gen: bonds(100, true) }, { name: 'Make 100', gen: bonds(100) }] },
   { id: 'place-value', name: 'Place value', icon: '🏠', strand: 'Numbers & Place Value', grades: [1, 5],
     levels: [{ name: 'Tens and ones', gen: valueOfDigit(2) }, { name: 'Hundreds', gen: valueOfDigit(3) }, { name: 'Expanded form to thousands', gen: expanded(4) },
-      { name: 'Up to hundred thousands', gen: () => (Math.random() < 0.5 ? valueOfDigit(ri(5, 6))() : expanded(5)()) }, { name: 'Words to figures, up to millions', gen: () => (Math.random() < 0.6 ? wordsToFigures(10000, 9999999)() : valueOfDigit(7)()) }] },
+      { name: 'Up to hundred thousands', gen: () => (rand() < 0.5 ? valueOfDigit(ri(5, 6))() : expanded(5)()) }, { name: 'Words to figures, up to millions', gen: () => (rand() < 0.6 ? wordsToFigures(10000, 9999999)() : valueOfDigit(7)()) }] },
   { id: 'compare-numbers', name: 'Compare and order numbers', icon: '⚖️', strand: 'Numbers & Place Value', grades: [1, 4],
     levels: [{ name: 'Up to 100', gen: compareNums(10, 99) }, { name: 'Up to 1,000', gen: compareNums(100, 999, true) }, { name: 'Up to 100,000', gen: compareNums(1000, 99999, true) }, { name: 'Greatest and smallest', gen: order(1000, 999999) }] },
   { id: 'rounding', name: 'Rounding', icon: '🎯', strand: 'Numbers & Place Value', grades: [2, 5],
     levels: [{ name: 'Nearest 10', gen: roundWhole(11, 99, [1]) }, { name: 'Nearest 10 or 100', gen: roundWhole(101, 999, [1, 2]) }, { name: 'Nearest 1,000', gen: roundWhole(1001, 99999, [2, 3]) },
-      { name: 'Decimals to a whole number', gen: () => roundDec(pick([1, 2]), 0)() }, { name: 'Decimals to 1 or 2 places', gen: () => (Math.random() < 0.5 ? roundDec(2, 1)() : roundDec(3, 2)()) }] },
+      { name: 'Decimals to a whole number', gen: () => roundDec(pick([1, 2]), 0)() }, { name: 'Decimals to 1 or 2 places', gen: () => (rand() < 0.5 ? roundDec(2, 1)() : roundDec(3, 2)()) }] },
   { id: 'patterns', name: 'Number patterns', icon: '🧩', strand: 'Numbers & Place Value', grades: [1, 5],
     levels: [{ name: 'Skip counting', gen: seq('skip') }, { name: 'Counting on and back', gen: seq('any') }, { name: 'Missing middle number', gen: seq('middle') }, { name: 'Multiplying patterns', gen: seq('mult') }, { name: 'Growing jumps', gen: seq('grow') }] },
   { id: 'roman-numerals', name: 'Roman numerals', icon: '🏛️', strand: 'Numbers & Place Value', grades: [3, 5],

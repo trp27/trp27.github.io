@@ -116,3 +116,85 @@ export const cuboid = (l, w, h, u) => {
     label(X + L / 2, Y + H + 18, `${l} ${u}`) + label(X + L + d + 6, Y + H / 2 - d / 2 + 5, `${h} ${u}`, 'start') +
     label(X + L + d / 2 + 8, Y + H - d / 2 + 16, `${w} ${u}`, 'start'));
 };
+
+// Number line from lo to hi. marks: [{ v, label, hi }]; jumps: [{ from, to, label }] drawn as arcs.
+export const numberLine = (lo, hi, marks = [], jumps = [], { step = null } = {}) => {
+  const W = 420, X0 = 20, X1 = W - 20, y = jumps.length ? 78 : 40, span = hi - lo || 1;
+  const x = (v) => X0 + ((v - lo) / span) * (X1 - X0);
+  const st = step || (span <= 24 ? 1 : span <= 60 ? 5 : span <= 240 ? 10 : span <= 1200 ? 100 : 1000);
+  let b = `<line x1="${X0 - 8}" y1="${y}" x2="${X1 + 8}" y2="${y}" stroke="${LINE}" stroke-width="2"/>`;
+  for (let v = Math.ceil(lo / st) * st; v <= hi; v += st) b += `<line x1="${x(v).toFixed(1)}" y1="${y - 6}" x2="${x(v).toFixed(1)}" y2="${y + 6}" stroke="${LINE}" stroke-width="1.5"/>`;
+  for (const j of jumps) {
+    const a = x(j.from), c = x(j.to), m = (a + c) / 2, h = Math.min(46, 14 + Math.abs(c - a) / 4);
+    b += `<path d="M${a.toFixed(1)},${y - 4} Q${m.toFixed(1)},${(y - h * 1.6).toFixed(1)} ${c.toFixed(1)},${y - 4}" fill="none" stroke="${FILL}" stroke-width="2.5"/>` +
+      `<polygon points="${c.toFixed(1)},${y - 3} ${(c + (c > a ? -8 : 8)).toFixed(1)},${y - 9} ${(c + (c > a ? -3 : 3)).toFixed(1)},${y - 12}" fill="${FILL}"/>` +
+      `<text x="${m.toFixed(1)}" y="${(y - h * 0.85 - 4).toFixed(1)}" text-anchor="middle" font-size="13" font-weight="700" fill="${FILL}">${j.label}</text>`;
+  }
+  for (const mk of marks) {
+    b += `<circle cx="${x(mk.v).toFixed(1)}" cy="${y}" r="${mk.hi ? 6 : 4.5}" fill="${mk.hi ? FILL : LINE}"/>` +
+      `<text x="${x(mk.v).toFixed(1)}" y="${y + 24}" text-anchor="middle" font-size="13" font-weight="${mk.hi ? 800 : 600}" fill="${mk.hi ? FILL : LINE}">${mk.label}</text>`;
+  }
+  return svg(W, y + 34, b, 'nline');
+};
+
+// Bar model: rows of equal units. rows: [{ label, units, extra }] (extra = a part of a different
+// size on the end, labelled). `total` labels a brace on the right.
+export const barModel = (rows, total = '', { unitW = null, extraLabel = '' } = {}) => {
+  const maxU = Math.max(...rows.map((r) => r.units + (r.extra ? 0.6 : 0)));
+  const U = unitW || Math.min(52, 260 / maxU), X = 70, H = 28, G = 12;
+  let b = '', widest = 0;
+  rows.forEach((r, i) => {
+    const y = 8 + i * (H + G);
+    b += `<text x="${X - 8}" y="${y + H / 2 + 5}" text-anchor="end" font-size="13" font-weight="700" fill="${LINE}">${r.label}</text>`;
+    for (let u = 0; u < r.units; u++) b += `<rect x="${X + u * U}" y="${y}" width="${U}" height="${H}" fill="#ede8ff" stroke="${LINE}" stroke-width="2"/>`;
+    let end = X + r.units * U;
+    if (r.extra) { const w = U * 0.6; b += `<rect x="${end}" y="${y}" width="${w}" height="${H}" fill="#ffe7a3" stroke="${LINE}" stroke-width="2"/><text x="${end + w / 2}" y="${y + H / 2 + 5}" text-anchor="middle" font-size="11" font-weight="700" fill="${LINE}">${r.extra}</text>`; end += w; }
+    widest = Math.max(widest, end);
+  });
+  const Ht = rows.length * (H + G) - G + 8;
+  if (total) b += `<path d="M${widest + 8},8 q8,0 8,8 v${Ht / 2 - 16} l6,6 l-6,6 v${Ht / 2 - 16} q0,8 -8,8" fill="none" stroke="${LINE}" stroke-width="1.5"/><text x="${widest + 26}" y="${8 + Ht / 2 + 4}" font-size="14" font-weight="800" fill="${FILL}">${total}</text>`;
+  return svg(widest + (total ? 90 : 12), Ht + 12, b, 'bars');
+};
+
+// Area model for a × b: each number split into place value parts.
+export const areaModel = (a, b) => {
+  const parts = (n) => String(n).split('').map((d, i, s) => +d * 10 ** (s.length - 1 - i)).filter(Boolean);
+  const A = parts(a), B = parts(b), X = 46, Y = 26;
+  const sc = (arr, total) => arr.map((v) => Math.max(46, (v / total) * 300));
+  const ws = sc(A, a), hs = sc(B, b).map((h) => Math.min(h, 120));
+  let s = '', x = X;
+  A.forEach((va, i) => {
+    s += `<text x="${x + ws[i] / 2}" y="${Y - 8}" text-anchor="middle" font-size="13" font-weight="700" fill="${LINE}">${va}</text>`;
+    let y = Y;
+    B.forEach((vb, j) => {
+      s += `<rect x="${x}" y="${y}" width="${ws[i]}" height="${hs[j]}" fill="${(i + j) % 2 ? '#ede8ff' : '#dcd3ff'}" stroke="${LINE}" stroke-width="2"/>` +
+        `<text x="${x + ws[i] / 2}" y="${y + hs[j] / 2 + 5}" text-anchor="middle" font-size="13" font-weight="800" fill="${LINE}">${(va * vb).toLocaleString('en')}</text>`;
+      if (i === 0) s += `<text x="${X - 8}" y="${y + hs[j] / 2 + 5}" text-anchor="end" font-size="13" font-weight="700" fill="${LINE}">${vb}</text>`;
+      y += hs[j];
+    });
+    x += ws[i];
+  });
+  return svg(x + 8, Y + hs.reduce((p, c) => p + c, 0) + 8, s, 'area');
+};
+
+// Fraction bars stacked to compare or add, all the same width. bars: [[n, d, label]]
+export const fracBars = (bars, W = 240) => {
+  let b = '';
+  bars.forEach(([n, d, lab], r) => {
+    const y = 4 + r * 34, pw = W / d;
+    for (let i = 0; i < d; i++) b += `<rect x="${70 + i * pw}" y="${y}" width="${pw}" height="26" fill="${i < n ? FILL : EMPTY}" stroke="${LINE}" stroke-width="1.5"/>`;
+    if (n > d) { /* more than a whole: note it */ }
+    b += `<text x="62" y="${y + 18}" text-anchor="end" font-size="13" font-weight="700" fill="${LINE}">${lab}</text>`;
+  });
+  return svg(W + 76, bars.length * 34 + 6, b, 'fbars');
+};
+
+// Tens rods and ones cubes for small place value numbers.
+export const baseTen = (n) => {
+  const t = Math.floor(n / 10), o = n % 10;
+  let b = '';
+  for (let i = 0; i < t; i++) { b += `<rect x="${4 + i * 16}" y="4" width="12" height="100" fill="#dcd3ff" stroke="${LINE}" stroke-width="1.5"/>`; for (let k = 1; k < 10; k++) b += `<line x1="${4 + i * 16}" y1="${4 + k * 10}" x2="${16 + i * 16}" y2="${4 + k * 10}" stroke="${LINE}" stroke-width="0.7"/>`; }
+  const ox = 10 + t * 16;
+  for (let i = 0; i < o; i++) b += `<rect x="${ox + (i % 3) * 14}" y="${62 + Math.floor(i / 3) * 14 - (o > 6 ? 14 : 0)}" width="12" height="12" fill="#ffe7a3" stroke="${LINE}" stroke-width="1.5"/>`;
+  return svg(ox + 46, 108, b, 'b10');
+};
