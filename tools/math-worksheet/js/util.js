@@ -1,6 +1,26 @@
 // Shared helpers: random numbers, number formatting, fractions, regional settings.
 
-export const ri = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+// Random numbers. Normally Math.random; withSeed() swaps in a repeatable source so a
+// printed sheet can be made again from its code.
+let source = Math.random;
+export const rand = () => source();
+export const mulberry = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+export function withSeed(seed, fn) {
+  const prev = source; source = mulberry(seed);
+  try { return fn(); } finally { source = prev; }
+}
+export const newSeed = () => Math.floor(Math.random() * 2 ** 31);
+// Short, easy-to-type sheet codes (no 0/O or 1/I/L).
+const CODE = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+export const seedCode = (seed) => { let s = '', n = seed >>> 0; do { s = CODE[n % 31] + s; n = Math.floor(n / 31); } while (n); return s; };
+export const codeSeed = (code) => { const c = String(code || '').toUpperCase().replace(/[^0-9A-Z]/g, ''); if (!c) return null; let n = 0; for (const ch of c) { const i = CODE.indexOf(ch); if (i < 0) return null; n = n * 31 + i; } return n > 2 ** 32 ? null : n; };
+
+export const ri = (a, b) => Math.floor(rand() * (b - a + 1)) + a;
 export const pick = (arr) => arr[ri(0, arr.length - 1)];
 export const shuffle = (arr) => {
   const c = [...arr];

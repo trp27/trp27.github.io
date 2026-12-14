@@ -1,5 +1,5 @@
 // Time, money, units, perimeter/area/volume, angles and shapes.
-import { ri, pick, money, D, P, num, mc, R, name, fmt, loc } from './util.js';
+import { ri, rand, pick, money, D, P, num, mc, R, name, fmt, loc } from './util.js';
 import { clock, rect, lshape, triangle, triAngles, lineAngle, cuboid } from './visuals.js';
 
 const tstr = (h, m) => `${h}:${String(m).padStart(2, '0')}`;
@@ -39,7 +39,7 @@ const time = (kind) => () => {
     ], 'Use a time number line: jump to the next hour, then hours, then minutes. 1 hour = 60 minutes.',
     { diagnose: (u) => { const sh = Math.floor(s / 60), sm = s % 60, eh = Math.floor(e / 60), em = e % 60; return u.v === (eh * 100 + em) - (sh * 100 + sm) && u.v !== d ? 'You subtracted the times like ordinary numbers. An hour has 60 minutes, so count up instead.' : null; } });
   }
-  const h = ri(13, 23), m = ri(0, 59), to24 = Math.random() < 0.5;
+  const h = ri(13, 23), m = ri(0, 59), to24 = rand() < 0.5;
   if (to24) return P(`Write <b>${tstr(h - 12, m)} p.m.</b> in 24-hour time.`, { type: 'time', h, m }, [`For p.m. times (after 12 noon), add 12 to the hour: ${h - 12} + 12 = ${h}.`, `The minutes stay the same: <b>${String(h)}:${String(m).padStart(2, '0')}</b>.`], '24-hour time: for p.m. hours add 12. For 24-hour times above 12, subtract 12 to get the p.m. time.');
   return P(`A train leaves at <b>${h}:${String(m).padStart(2, '0')}</b> (24-hour time). What is that on a 12-hour clock (p.m.)?`, { type: 'time', h: h - 12, m }, [`The hour is more than 12, so it is p.m. Subtract 12: ${h} − 12 = ${h - 12}.`, `The time is <b>${tstr(h - 12, m)} p.m.</b>`], '24-hour time: for p.m. hours add 12. For 24-hour times above 12, subtract 12 to get the p.m. time.');
 };
@@ -51,7 +51,7 @@ const moneySkill = (kind) => () => {
   const tip = 'Line up the decimal points when you add or subtract money. To find change, subtract the cost from the amount paid.';
   if (kind === 'whole') {
     const a = ri(2, 20) * big, b = ri(2, 20) * big;
-    if (Math.random() < 0.5) return P(`${who} buys ${t1} for <b>${c}${a}</b> and ${t2} for <b>${c}${b}</b>. How much is that altogether?`, num(a + b, { prefix: c }), [`Altogether means add: ${c}${a} + ${c}${b} = <b>${c}${a + b}</b>.`], 'Words like "altogether" and "total" mean add. Words like "left" and "change" mean subtract.');
+    if (rand() < 0.5) return P(`${who} buys ${t1} for <b>${c}${a}</b> and ${t2} for <b>${c}${b}</b>. How much is that altogether?`, num(a + b, { prefix: c }), [`Altogether means add: ${c}${a} + ${c}${b} = <b>${c}${a + b}</b>.`], 'Words like "altogether" and "total" mean add. Words like "left" and "change" mean subtract.');
     return P(`${who} has <b>${c}${a + b}</b> and spends <b>${c}${a}</b> on ${t1}. How much money is left?`, num(b, { prefix: c }), [`"Left" means subtract: ${c}${a + b} − ${c}${a} = <b>${c}${b}</b>.`], 'Words like "altogether" and "total" mean add. Words like "left" and "change" mean subtract.');
   }
   if (kind === 'cents') {
@@ -63,7 +63,7 @@ const moneySkill = (kind) => () => {
     return P(`${who} buys ${t1} for <b>${c}${money(cost)}</b> and pays with a <b>${c}${note / 100}</b> note. How much change does ${who} get?`, num((note - cost) / 100, { prefix: c, money: true }), [`Change = amount paid − cost.`, `${c}${money(note)} − ${c}${money(cost)} = <b>${c}${money(note - cost)}</b>`, `Check by counting up from ${c}${money(cost)} to ${c}${note / 100}.`], tip,
       { answerText: money(note - cost), diagnose: (u) => (Math.abs(u.v - (note - cost) / 100 - 1) < 1e-9 || Math.abs(u.v - (note - cost) / 100 - 0.1) < 1e-9 ? 'Very close. Check the regrouping when you subtract from all those zeros, or count up from the cost instead.' : null) });
   }
-  const p1 = ri(2, 30) * 25 * big, n1 = ri(2, 5), p2 = ri(2, 30) * 25 * big, total = p1 * n1 + p2, note = Math.ceil(total / (1000 * big)) * 1000 * big + (Math.random() < 0.5 ? 1000 * big : 0);
+  const p1 = ri(2, 30) * 25 * big, n1 = ri(2, 5), p2 = ri(2, 30) * 25 * big, total = p1 * n1 + p2, note = Math.ceil(total / (1000 * big)) * 1000 * big + (rand() < 0.5 ? 1000 * big : 0);
   return P(`${who} buys <b>${n1}</b> ${pick(['pens', 'snacks', 'sticker packs', 'balloons'])} at <b>${c}${money(p1)}</b> each and ${t2} for <b>${c}${money(p2)}</b>. ${who} pays with <b>${c}${note / 100}</b>. How much change is there?`, num((note - total) / 100, { prefix: c, money: true }), [`Cost of the ${n1} items: ${n1} × ${c}${money(p1)} = ${c}${money(p1 * n1)}.`, `Total cost: ${c}${money(p1 * n1)} + ${c}${money(p2)} = ${c}${money(total)}.`, `Change: ${c}${money(note)} − ${c}${money(total)} = <b>${c}${money(note - total)}</b>.`], 'Two-step money problems: find the total cost first, then subtract it from the amount paid.',
     { answerText: money(note - total), diagnose: (u) => (Math.abs(u.v - total / 100) < 1e-9 ? 'That is the total cost. The question asks for the change, so subtract it from the amount paid.' : null) });
 };
@@ -78,18 +78,18 @@ const units = (kind) => () => {
   const set = kind === 'len' ? (us ? [...METRIC.slice(0, 3), US[0], US[1], ['yd', 'in', 36]] : METRIC.slice(0, 3)) : kind === 'mass' ? (us ? [...METRIC.slice(3), ...US.slice(2), ['gal', 'pt', 8]] : METRIC.slice(3)) : kind === 'other' ? (R().key === 'us' ? [...US, ...TIMEU] : TIMEU) : METRIC;
   const [bigU, smallU, f] = pick(set);
   if (kind === 'compound') {
-    const w = ri(1, 9), r = ri(1, f - 1), toSmall = Math.random() < 0.5;
+    const w = ri(1, 9), r = ri(1, f - 1), toSmall = rand() < 0.5;
     if (toSmall) return P(`<b>${w} ${bigU} ${r} ${smallU}</b> = ? ${smallU}`, num(w * f + r, { unit: smallU }), [`1 ${bigU} = ${fmt(f)} ${smallU}, so ${w} ${bigU} = ${fmt(w * f)} ${smallU}.`, `Add the extra ${r} ${smallU}: ${fmt(w * f)} + ${r} = <b>${fmt(w * f + r)} ${smallU}</b>.`], tip, { diagnose: (u) => (u.v === +`${w}${r}` && u.v !== w * f + r ? `You joined the digits together. Change the ${bigU} into ${smallU} first (× ${f}), then add.` : null) });
     const dp = String(f).length - 1;
     return P(`<b>${fmt(w * f + r)} ${smallU}</b> = ? ${bigU}<br><small>Give your answer as a decimal.</small>`, num((w * f + r) / f, { unit: bigU }), [`${fmt(f)} ${smallU} = 1 ${bigU}, so divide by ${fmt(f)}.`, `${fmt(w * f + r)} ÷ ${fmt(f)} = <b>${D(w * f + r, dp)} ${bigU}</b>`], tip, { answerText: D(w * f + r, dp) });
   }
   if (kind === 'decimal') {
-    const tenths = ri(1, 99); if (Math.random() < 0.5) return P(`<b>${D(tenths, 1)} ${bigU}</b> = ? ${smallU}`, num((tenths * f) / 10, { unit: smallU }), [`1 ${bigU} = ${fmt(f)} ${smallU}.`, `Multiply: ${D(tenths, 1)} × ${fmt(f)} = <b>${fmt((tenths * f) / 10)} ${smallU}</b>.`], tip);
+    const tenths = ri(1, 99); if (rand() < 0.5) return P(`<b>${D(tenths, 1)} ${bigU}</b> = ? ${smallU}`, num((tenths * f) / 10, { unit: smallU }), [`1 ${bigU} = ${fmt(f)} ${smallU}.`, `Multiply: ${D(tenths, 1)} × ${fmt(f)} = <b>${fmt((tenths * f) / 10)} ${smallU}</b>.`], tip);
     const v = ri(1, 99) * (f / 10) || 5; const dp = String(f).length - 1;
     return P(`<b>${fmt(v)} ${smallU}</b> = ? ${bigU}`, num(v / f, { unit: bigU }), [`${fmt(f)} ${smallU} = 1 ${bigU}, so divide by ${fmt(f)}.`, `${fmt(v)} ÷ ${fmt(f)} = <b>${D(v, dp)} ${bigU}</b>`], tip, { answerText: D(v, dp) });
   }
   const n = ri(2, kind === 'other' ? 6 : 12);
-  if (Math.random() < 0.6) return P(`<b>${n} ${bigU}</b> = ? ${smallU}`, num(n * f, { unit: smallU }), [`1 ${bigU.replace(/s$/, '')} = ${fmt(f)} ${smallU}.`, `${n} × ${fmt(f)} = <b>${fmt(n * f)} ${smallU}</b>`], tip, { diagnose: (u) => (u.v * f === n ? 'You divided. Going to a smaller unit needs more of them, so multiply.' : null) });
+  if (rand() < 0.6) return P(`<b>${n} ${bigU}</b> = ? ${smallU}`, num(n * f, { unit: smallU }), [`1 ${bigU.replace(/s$/, '')} = ${fmt(f)} ${smallU}.`, `${n} × ${fmt(f)} = <b>${fmt(n * f)} ${smallU}</b>`], tip, { diagnose: (u) => (u.v * f === n ? 'You divided. Going to a smaller unit needs more of them, so multiply.' : null) });
   return P(`<b>${fmt(n * f)} ${smallU}</b> = ? ${bigU}`, num(n, { unit: bigU }), [`${fmt(f)} ${smallU} = 1 ${bigU.replace(/s$/, '')}.`, `${fmt(n * f)} ÷ ${fmt(f)} = <b>${n} ${bigU}</b>`], tip);
 };
 
@@ -97,7 +97,7 @@ const geo = (kind) => () => {
   const u = pick(['cm', 'm']), u2 = `${u}²`;
   const tip = 'Perimeter is the distance around the outside (add the sides). Area is the space inside (length × width), measured in square units.';
   if (kind === 'perim' || kind === 'area') {
-    const sq = Math.random() < 0.25, w = ri(3, kind === 'area' ? 12 : 25), h = sq ? w : ri(2, kind === 'area' ? 12 : 20);
+    const sq = rand() < 0.25, w = ri(3, kind === 'area' ? 12 : 25), h = sq ? w : ri(2, kind === 'area' ? 12 : 20);
     const per = 2 * (w + h), ar = w * h, shape = sq ? 'square' : 'rectangle';
     if (kind === 'perim') return P(`Find the <b>perimeter</b> of this ${shape}.`, num(per, { unit: u }), [`Perimeter means the distance all the way around.`, sq ? `All 4 sides of a square are ${w} ${u}: 4 × ${w} = <b>${per} ${u}</b>.` : `Add all four sides: ${w} + ${h} + ${w} + ${h} = <b>${per} ${u}</b>. (Or 2 × (${w} + ${h}).)`], tip,
       { visual: rect(w, h, `${w} ${u}`, `${h} ${u}`), diagnose: (x) => (x.v === ar && ar !== per ? 'You found the area (the space inside). Perimeter is the distance around the edge.' : x.v === w + h ? 'You added only two sides. A rectangle has four sides.' : null) });
@@ -106,7 +106,7 @@ const geo = (kind) => () => {
   }
   if (kind === 'missing') {
     const w = ri(3, 15), h = ri(2, 12);
-    if (Math.random() < 0.5) return P(`A rectangle has an area of <b>${w * h} ${u2}</b>. Its length is <b>${w} ${u}</b>. What is its width?`, num(h, { unit: u }), [`Area = length × width, so width = area ÷ length.`, `${w * h} ÷ ${w} = <b>${h} ${u}</b>`], 'If you know the area and one side, divide to find the other side.');
+    if (rand() < 0.5) return P(`A rectangle has an area of <b>${w * h} ${u2}</b>. Its length is <b>${w} ${u}</b>. What is its width?`, num(h, { unit: u }), [`Area = length × width, so width = area ÷ length.`, `${w * h} ÷ ${w} = <b>${h} ${u}</b>`], 'If you know the area and one side, divide to find the other side.');
     return P(`A rectangle has a perimeter of <b>${2 * (w + h)} ${u}</b>. Its length is <b>${w} ${u}</b>. What is its width?`, num(h, { unit: u }), [`Half the perimeter is one length plus one width: ${2 * (w + h)} ÷ 2 = ${w + h}.`, `Take away the length: ${w + h} − ${w} = <b>${h} ${u}</b>.`], 'Half of the perimeter = length + width. Subtract the side you know.',
       { diagnose: (x) => (x.v === 2 * (w + h) - w ? 'Remember there are two lengths and two widths. Halve the perimeter first.' : null) });
   }
@@ -125,7 +125,7 @@ const volume = (kind) => () => {
   const tip = 'Volume of a cuboid = length × width × height, measured in cubic units.';
   if (kind === 1) { const l = ri(2, 12), w = ri(2, 9), h = ri(2, 9); return P('Find the <b>volume</b> of this cuboid.', num(l * w * h, { unit: u3 }), [`Volume = length × width × height.`, `${l} × ${w} × ${h} = ${l * w} × ${h} = <b>${l * w * h} ${u3}</b>`], tip, { visual: cuboid(l, w, h, u), diagnose: (x) => (x.v === l + w + h ? 'You added the edges. For volume, multiply all three.' : x.v === l * w ? 'That is the area of the base. Multiply by the height too.' : null) }); }
   if (kind === 2) {
-    if (Math.random() < 0.4) { const s = ri(2, 10); return P(`A cube has edges of <b>${s} ${u}</b>. What is its volume?`, num(s ** 3, { unit: u3 }), [`All edges of a cube are equal, so volume = ${s} × ${s} × ${s}.`, `${s} × ${s} = ${s * s}, and ${s * s} × ${s} = <b>${s ** 3} ${u3}</b>`], tip, { diagnose: (x) => (x.v === 3 * s ? `${s} × 3 is not the same as ${s} × ${s} × ${s}.` : null) }); }
+    if (rand() < 0.4) { const s = ri(2, 10); return P(`A cube has edges of <b>${s} ${u}</b>. What is its volume?`, num(s ** 3, { unit: u3 }), [`All edges of a cube are equal, so volume = ${s} × ${s} × ${s}.`, `${s} × ${s} = ${s * s}, and ${s * s} × ${s} = <b>${s ** 3} ${u3}</b>`], tip, { diagnose: (x) => (x.v === 3 * s ? `${s} × 3 is not the same as ${s} × ${s} × ${s}.` : null) }); }
     const l = ri(3, 12), w = ri(2, 9), h = ri(2, 9);
     return P(`A cuboid has a volume of <b>${l * w * h} ${u3}</b>. It is <b>${l} ${u}</b> long and <b>${w} ${u}</b> wide. How high is it?`, num(h, { unit: u }), [`Base area = ${l} × ${w} = ${l * w} cm².`, `Height = volume ÷ base area = ${l * w * h} ÷ ${l * w} = <b>${h} ${u}</b>.`], 'Volume = base area × height, so height = volume ÷ base area.');
   }
@@ -137,11 +137,11 @@ const angles = (kind) => () => {
   if (kind === 'type') {
     const types = [['acute', () => ri(5, 89), 'less than 90°'], ['right', () => 90, 'exactly 90°'], ['obtuse', () => ri(91, 179), 'between 90° and 180°'], ['straight', () => 180, 'exactly 180°'], ['reflex', () => ri(181, 359), 'between 180° and 360°']];
     const [nm, g, why] = pick(types), a = g();
-    return P(`What type of angle is <b>${a}°</b>?`, mc(nm, types.map((t) => t[0]).filter((t) => t !== nm).sort(() => Math.random() - 0.5)), [`Compare with 90° (a right angle) and 180° (a straight line).`, `${a}° is ${why}, so it is <b>${nm === 'acute' || nm === 'obtuse' ? 'an' : 'a'} ${nm} angle</b>.`], 'Acute is less than 90°. Right is 90°. Obtuse is between 90° and 180°. Straight is 180°. Reflex is more than 180°.');
+    return P(`What type of angle is <b>${a}°</b>?`, mc(nm, types.map((t) => t[0]).filter((t) => t !== nm).sort(() => rand() - 0.5)), [`Compare with 90° (a right angle) and 180° (a straight line).`, `${a}° is ${why}, so it is <b>${nm === 'acute' || nm === 'obtuse' ? 'an' : 'a'} ${nm} angle</b>.`], 'Acute is less than 90°. Right is 90°. Obtuse is between 90° and 180°. Straight is 180°. Reflex is more than 180°.');
   }
   if (kind === 'line') { const a = ri(2, 34) * 5; return P('Find the missing angle on the straight line.', num(180 - a, { unit: '°' }), [`Angles on a straight line add up to <b>180°</b>.`, `180 − ${a} = <b>${180 - a}°</b>`], 'Angles on a straight line always add up to 180°.', { visual: lineAngle(a), diagnose: (u) => (u.v === 90 - a ? 'A straight line is 180°, not 90°.' : u.v === 360 - a ? 'A straight line is 180°. 360° is a full turn.' : null) }); }
   if (kind === 'triangle') { const a = ri(4, 20) * 5, b = ri(4, Math.min(22, (170 - a) / 5)) * 5; return P('Find the missing angle in the triangle.', num(180 - a - b, { unit: '°' }), [`The three angles in a triangle add up to <b>180°</b>.`, `Add the two you know: ${a} + ${b} = ${a + b}.`, `180 − ${a + b} = <b>${180 - a - b}°</b>`], 'The angles in any triangle add up to 180°. Add the ones you know and subtract from 180.', { visual: triAngles(a, b), diagnose: (u) => (u.v === 360 - a - b ? 'The angles in a triangle add up to 180°, not 360°.' : null) }); }
-  if (Math.random() < 0.5) { const a = ri(8, 22) * 5, b = ri(8, 22) * 5, c = ri(4, 16) * 5; return P(`Three angles meet at a point: <b>${a}°</b>, <b>${b}°</b> and <b>${c}°</b>. Find the fourth angle.`, num(360 - a - b - c, { unit: '°' }), [`Angles at a point make a full turn: <b>360°</b>.`, `${a} + ${b} + ${c} = ${a + b + c}.`, `360 − ${a + b + c} = <b>${360 - a - b - c}°</b>`], 'Angles around a point add up to 360°. The angles in a quadrilateral also add up to 360°.'); }
+  if (rand() < 0.5) { const a = ri(8, 22) * 5, b = ri(8, 22) * 5, c = ri(4, 16) * 5; return P(`Three angles meet at a point: <b>${a}°</b>, <b>${b}°</b> and <b>${c}°</b>. Find the fourth angle.`, num(360 - a - b - c, { unit: '°' }), [`Angles at a point make a full turn: <b>360°</b>.`, `${a} + ${b} + ${c} = ${a + b + c}.`, `360 − ${a + b + c} = <b>${360 - a - b - c}°</b>`], 'Angles around a point add up to 360°. The angles in a quadrilateral also add up to 360°.'); }
   const a = ri(12, 24) * 5, b = ri(12, 24) * 5, c = ri(10, 20) * 5;
   return P(`Three angles of a quadrilateral are <b>${a}°</b>, <b>${b}°</b> and <b>${c}°</b>. Find the fourth angle.`, num(360 - a - b - c, { unit: '°' }), [`The four angles of a quadrilateral add up to <b>360°</b>.`, `${a} + ${b} + ${c} = ${a + b + c}.`, `360 − ${a + b + c} = <b>${360 - a - b - c}°</b>`], 'Angles around a point add up to 360°. The angles in a quadrilateral also add up to 360°.', { diagnose: (u) => (u.v === 180 - (a + b + c) + 180 ? null : u.v === Math.abs(180 - a - b - c) ? 'A quadrilateral has four angles that add up to 360°, not 180°.' : null) });
 };
@@ -149,7 +149,7 @@ const angles = (kind) => () => {
 const SHAPES2 = [['triangle', 3], ['square', 4], ['rectangle', 4], ['pentagon', 5], ['hexagon', 6], ['octagon', 8], ['rhombus', 4]];
 const SHAPES3 = [['cube', 6, 12, 8], ['cuboid', 6, 12, 8], ['square-based pyramid', 5, 8, 5], ['triangular prism', 5, 9, 6], ['cylinder', 3, 2, 0], ['cone', 2, 1, 1]];
 const shapes = (kind) => () => {
-  if (kind === 2) { const [nm, s] = pick(SHAPES2), corner = Math.random() < 0.4; return P(`How many <b>${corner ? 'corners (vertices)' : 'sides'}</b> does a <b>${nm}</b> have?`, num(s), [`A ${nm} has <b>${s}</b> straight sides and ${s} corners.`, 'In flat shapes with straight sides, the number of corners equals the number of sides.'], 'Tri- means 3, quad- means 4, penta- means 5, hexa- means 6, octa- means 8.'); }
+  if (kind === 2) { const [nm, s] = pick(SHAPES2), corner = rand() < 0.4; return P(`How many <b>${corner ? 'corners (vertices)' : 'sides'}</b> does a <b>${nm}</b> have?`, num(s), [`A ${nm} has <b>${s}</b> straight sides and ${s} corners.`, 'In flat shapes with straight sides, the number of corners equals the number of sides.'], 'Tri- means 3, quad- means 4, penta- means 5, hexa- means 6, octa- means 8.'); }
   const [nm, f, e, v] = pick(SHAPES3.slice(0, 4)), w = ri(0, 2), what = ['faces', 'edges', 'vertices (corners)'][w], val = [f, e, v][w];
   return P(`How many <b>${what}</b> does a <b>${nm}</b> have?`, num(val), [`A ${nm} has ${f} faces, ${e} edges and ${v} vertices.`, `So the number of ${what} is <b>${val}</b>.`], 'Faces are the flat surfaces, edges are the lines where two faces meet, and vertices are the corner points. Picture a real box and count.');
 };

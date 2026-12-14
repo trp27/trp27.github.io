@@ -1,6 +1,6 @@
 // Fractions.
-import { ri, pick, gcd, lcm, fr, mx, simp, niceFrac, P, num, cmpAns, mc, fracAns, BLANK, name, item } from './util.js';
-import { fracBar, fracPie } from './visuals.js';
+import { ri, rand, pick, gcd, lcm, fr, mx, simp, niceFrac, P, num, cmpAns, mc, fracAns, BLANK, name, item } from './util.js';
+import { fracBar, fracPie, fracBars } from './visuals.js';
 
 const coprimePair = (maxD, minD = 2) => { let n, d; do { d = ri(minD, maxD); n = ri(1, d - 1); } while (gcd(n, d) !== 1); return [n, d]; };
 const SIMPLE_TIP = 'A fraction is in simplest form when no number except 1 divides both the top and the bottom.';
@@ -13,11 +13,11 @@ const identify = (maxD) => () => {
     `Count the shaded parts: <b>${n}</b>. That is the top number (numerator).`,
     `The fraction shaded is ${fr(n, d)}.`,
   ], 'Bottom number = how many equal parts in the whole. Top number = how many parts you are talking about.',
-  { visual: Math.random() < 0.5 && d <= 10 ? fracPie(n, d) : fracBar(n, d), diagnose: (u) => (u.n === d - n && u.d === d ? 'You counted the parts that are not shaded. The question asks for the shaded parts.' : u.n === d && u.d === n ? 'The top and bottom are swapped. The total number of parts goes on the bottom.' : u.d === d - n && u.n === n ? 'The bottom number should be all the parts, shaded and unshaded together.' : null) });
+  { visual: rand() < 0.5 && d <= 10 ? fracPie(n, d) : fracBar(n, d), diagnose: (u) => (u.n === d - n && u.d === d ? 'You counted the parts that are not shaded. The question asks for the shaded parts.' : u.n === d && u.d === n ? 'The top and bottom are swapped. The total number of parts goes on the bottom.' : u.d === d - n && u.n === n ? 'The bottom number should be all the parts, shaded and unshaded together.' : null) });
 };
 
 const unitCompare = () => {
-  if (Math.random() < 0.5) {
+  if (rand() < 0.5) {
     const a = ri(2, 10); let b; do b = ri(2, 12); while (b === a);
     return P(`Compare: ${fr(1, a)} ${BLANK} ${fr(1, b)}`, cmpAns(b, a), [
       `Both fractions are one part. ${fr(1, a)} is one of ${a} equal parts and ${fr(1, b)} is one of ${b} equal parts.`,
@@ -25,7 +25,7 @@ const unitCompare = () => {
       `So ${fr(1, a)} ${a < b ? '&gt;' : '&lt;'} ${fr(1, b)}.`,
     ], 'With the same top number, the fraction with the smaller bottom number is bigger. Think of sharing a pizza with fewer people.');
   }
-  const d = ri(3, 12), a = ri(1, d - 1); let b; do b = ri(1, d - 1); while (b === a && Math.random() < 0.85);
+  const d = ri(3, 12), a = ri(1, d - 1); let b; do b = ri(1, d - 1); while (b === a && rand() < 0.85);
   return P(`Compare: ${fr(a, d)} ${BLANK} ${fr(b, d)}`, cmpAns(a, b), [
     `Both fractions have the same bottom number, so the parts are the same size.`,
     `Just compare how many parts: ${a} and ${b}.`,
@@ -41,6 +41,7 @@ const equivalent = (hard) => () => {
   else if (mode === 2) { q = `${fr(N, D2)} = ${fr(BLANK, d)}`; ans = n; steps = [`Look at the bottom numbers: ${D2} ÷ <b>${k}</b> = ${d}.`, `Do the same to the top: ${N} ÷ ${k} = <b>${n}</b>.`]; }
   else { q = `${fr(N, D2)} = ${fr(n, BLANK)}`; ans = d; steps = [`Look at the top numbers: ${N} ÷ <b>${k}</b> = ${n}.`, `Do the same to the bottom: ${D2} ÷ ${k} = <b>${d}</b>.`]; }
   steps.push(`${fr(n, d)} and ${fr(N, D2)} are equivalent: they name the same amount.`);
+  if (D2 <= 40) steps.push(fracBars([[n, d, `${n}/${d}`], [N, D2, `${N}/${D2}`]]));
   return P(`Find the missing number:<br>${q}`, num(ans), steps, 'Whatever you multiply or divide the bottom by, do exactly the same to the top.',
     { diagnose: (u) => ((mode === 0 && u.v === n + (D2 - d)) || (mode === 1 && u.v === d + (N - n)) ? 'You added the same amount to top and bottom. Equivalent fractions come from multiplying or dividing, not adding.' : null) });
 };
@@ -57,13 +58,14 @@ const simplify = (maxK) => () => {
 const compare = (kind) => () => {
   let a, b, c, d;
   if (kind === 'num') { a = c = ri(2, 7); do { b = ri(a + 1, 12); d = ri(a + 1, 12); } while (b === d); }
-  else if (kind === 'mult') { d = pick([4, 6, 8, 9, 10, 12]); b = pick([2, 3, 4, 5, 6].filter((x) => d % x === 0 && x < d)); a = ri(1, b - 1); c = ri(1, d - 1); if (Math.random() < 0.5) [a, b, c, d] = [c, d, a, b]; }
+  else if (kind === 'mult') { d = pick([4, 6, 8, 9, 10, 12]); b = pick([2, 3, 4, 5, 6].filter((x) => d % x === 0 && x < d)); a = ri(1, b - 1); c = ri(1, d - 1); if (rand() < 0.5) [a, b, c, d] = [c, d, a, b]; }
   else if (kind === 'unlike') { do { b = ri(3, 9); d = ri(3, 10); } while (b === d || b % d === 0 || d % b === 0); a = ri(1, b - 1); c = ri(1, d - 1); }
-  else { b = ri(2, 6); d = ri(2, 8); const w = ri(1, 3); a = w * b + ri(1, b - 1); c = (Math.random() < 0.6 ? w : w + pick([-1, 1])) * d + ri(1, d - 1); if (c < d) c += d; }
+  else { b = ri(2, 6); d = ri(2, 8); const w = ri(1, 3); a = w * b + ri(1, b - 1); c = (rand() < 0.6 ? w : w + pick([-1, 1])) * d + ri(1, d - 1); if (c < d) c += d; }
   const l = lcm(b, d), A = a * (l / b), C = c * (l / d), sym = A < C ? '&lt;' : A > C ? '&gt;' : '=';
   const steps = kind === 'num'
     ? [`Both fractions have ${a} parts, but the parts are different sizes.`, `${b < d ? b : d} parts in a whole are bigger pieces than ${b < d ? d : b} parts in a whole.`]
     : [`Rewrite both with the same bottom number. A common denominator of ${b} and ${d} is <b>${l}</b>.`, `${fr(a, b)} = ${fr(A, l)} and ${fr(c, d)} = ${fr(C, l)}.`, `Now compare the tops: ${A} and ${C}.`];
+  if (a < b && c < d) steps.push(fracBars([[a, b, `${a}/${b}`], [c, d, `${c}/${d}`]]));
   steps.push(`So ${fr(a, b)} ${sym} ${fr(c, d)}.`);
   return P(`Compare: ${fr(a, b)} ${BLANK} ${fr(c, d)}`, cmpAns(A, C), steps,
     kind === 'num' ? 'Same top number: the smaller bottom number gives bigger pieces.' : 'Make the bottom numbers the same, then compare the top numbers. You can also check against one half.');
@@ -73,9 +75,9 @@ const fracOps = (kind) => () => {
   let a, b, c, d, op = pick(['+', '−']), whole1 = 0, whole2 = 0, form = 'simplest';
   if (kind === 'like1') { b = d = ri(3, 12); a = ri(1, b - 2); c = ri(1, b - 1 - a); op = '+'; form = 'any'; }
   else if (kind === 'like2') { b = d = ri(4, 12); if (op === '+') { a = ri(2, b - 1); c = ri(b - a, b - 1); } else { a = ri(2, b - 1); c = ri(1, a - 1); } form = 'any'; }
-  else if (kind === 'mult') { b = pick([2, 3, 4, 5, 6]); d = b * pick([2, 3]); a = ri(1, b - 1); c = ri(1, d - 1); if (Math.random() < 0.5) [a, b, c, d] = [c, d, a, b]; }
+  else if (kind === 'mult') { b = pick([2, 3, 4, 5, 6]); d = b * pick([2, 3]); a = ri(1, b - 1); c = ri(1, d - 1); if (rand() < 0.5) [a, b, c, d] = [c, d, a, b]; }
   else if (kind === 'unlike') { do { b = ri(2, 9); d = ri(3, 10); } while (b === d || b % d === 0 || d % b === 0); a = ri(1, b - 1); c = ri(1, d - 1); }
-  else { do { b = ri(2, 6); d = ri(2, 8); } while (b === d); a = ri(1, b - 1); c = ri(1, d - 1); whole1 = ri(1, 4); whole2 = ri(1, 3); }
+  else { do { b = ri(2, 6); d = ri(2, 8); } while (b === d); do a = ri(1, b - 1); while (gcd(a, b) !== 1); do c = ri(1, d - 1); while (gcd(c, d) !== 1); whole1 = ri(1, 4); whole2 = ri(1, 3); }
   // totals as improper fractions
   let A = whole1 * b + a, C = whole2 * d + c;
   if (op === '−' && A * d < C * b) { [a, b, c, d] = [c, d, a, b]; [whole1, whole2] = [whole2, whole1]; [A, C] = [C, A]; }
@@ -86,7 +88,12 @@ const fracOps = (kind) => () => {
   const steps = [];
   if (whole1 || whole2) steps.push(`Change the mixed numbers to improper fractions: ${left} = ${fr(A, b)} and ${right} = ${fr(C, d)}.`);
   if (b === d) steps.push(`The bottom numbers are the same, so the parts are the same size. Just ${op === '+' ? 'add' : 'subtract'} the tops: ${A} ${op} ${C} = ${top}.`, `Keep the bottom number: ${fr(top, l)}.`);
-  else steps.push(`The bottom numbers are different, so find a common denominator. The lowest common multiple of ${b} and ${d} is <b>${l}</b>.`, `${fr(A, b)} = ${fr(A2, l)} and ${fr(C, d)} = ${fr(C2, l)}.`, `Now ${op === '+' ? 'add' : 'subtract'} the tops: ${A2} ${op} ${C2} = ${top}, so the answer is ${fr(top, l)}.`);
+  else {
+    const conv = [b === l ? `${fr(A, b)} already has ${l} parts` : `${fr(A, b)} = ${fr(A2, l)}`, d === l ? `${fr(C, d)} already has ${l} parts` : `${fr(C, d)} = ${fr(C2, l)}`];
+    steps.push(`The bottom numbers are different, so find a common denominator. The lowest common multiple of ${b} and ${d} is <b>${l}</b>.`, `${conv[0]} and ${conv[1]}.`);
+    if (!whole1 && !whole2 && l <= 24 && A2 <= l && C2 <= l) steps.push(fracBars([[A, b, `${A}/${b}`], [A2, l, `${A2}/${l}`], [C, d, `${C}/${d}`], [C2, l, `${C2}/${l}`]]));
+    steps.push(`Now ${op === '+' ? 'add' : 'subtract'} the tops: ${A2} ${op} ${C2} = ${top}, so the answer is ${fr(top, l)}.`);
+  }
   if (sn !== top || sn > sd) steps.push(`Simplify${sn > sd && sd !== 1 ? ' and write as a mixed number' : ''}: ${fr(top, l)} = <b>${niceFrac(top, l)}</b>.`);
   return P(`${left} ${op} ${right} = ?${form === 'simplest' ? '<br><small>Give your answer in simplest form.</small>' : ''}`,
     fracAns(sn, sd, form, { mixedOk: top >= l }), steps,
@@ -97,7 +104,7 @@ const fracOps = (kind) => () => {
 const mixedImproper = (kind) => () => {
   const hard = kind === 'hard', d = ri(2, hard ? 12 : 6), w = ri(1, hard ? 9 : 4); let n; do n = ri(1, d - 1); while (gcd(n, d) !== 1);
   const imp = w * d + n;
-  const toMixed = kind === 'toMixed' || (hard && Math.random() < 0.5);
+  const toMixed = kind === 'toMixed' || (hard && rand() < 0.5);
   if (toMixed) {
     return P(`Write ${fr(imp, d)} as a <b>mixed number</b>.`, fracAns(imp, d, 'mixed', { mixedOk: true }), [
       `Divide the top by the bottom: ${imp} ÷ ${d} = ${w} remainder ${n}.`,
@@ -116,7 +123,7 @@ const mixedImproper = (kind) => () => {
 const fracMul = (kind) => () => {
   if (kind === 'unitOf' || kind === 'of') {
     const d = ri(kind === 'of' ? 3 : 2, kind === 'of' ? 10 : 8), n = kind === 'of' ? ri(2, d - 1) : 1, each = ri(2, 12), total = d * each;
-    const who = name(), it = item(), ctx = Math.random() < 0.4;
+    const who = name(), it = item(), ctx = rand() < 0.4;
     const g = gcd(n, d), n2 = n / g, d2 = d / g;
     return P(ctx ? `${who} has <b>${total}</b> ${it}. ${fr(n2, d2)} of them are new. How many ${it} are new?` : `What is ${fr(n2, d2)} of <b>${total}</b>?`, num(n2 * (total / d2)), [
       `Split ${total} into ${d2} equal groups: ${total} ÷ ${d2} = ${total / d2}. That is ${fr(1, d2)} of ${total}.`,
