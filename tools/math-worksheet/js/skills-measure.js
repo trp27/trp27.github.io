@@ -74,7 +74,8 @@ const US = [['ft', 'in', 12], ['yd', 'ft', 3], ['lb', 'oz', 16], ['gal', 'qt', 4
 const TIMEU = [['hours', 'minutes', 60], ['minutes', 'seconds', 60], ['days', 'hours', 24], ['weeks', 'days', 7]];
 const units = (kind) => () => {
   const tip = 'Big unit to small unit: multiply (you need more of the small ones). Small unit to big unit: divide.';
-  const set = kind === 'len' ? METRIC.slice(0, 3) : kind === 'mass' ? METRIC.slice(3) : kind === 'other' ? (R().key === 'us' ? [...US, ...TIMEU] : TIMEU) : METRIC;
+  const us = R().key === 'us';
+  const set = kind === 'len' ? (us ? [...METRIC.slice(0, 3), US[0], US[1], ['yd', 'in', 36]] : METRIC.slice(0, 3)) : kind === 'mass' ? (us ? [...METRIC.slice(3), ...US.slice(2), ['gal', 'pt', 8]] : METRIC.slice(3)) : kind === 'other' ? (R().key === 'us' ? [...US, ...TIMEU] : TIMEU) : METRIC;
   const [bigU, smallU, f] = pick(set);
   if (kind === 'compound') {
     const w = ri(1, 9), r = ri(1, f - 1), toSmall = Math.random() < 0.5;

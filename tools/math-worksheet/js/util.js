@@ -44,7 +44,7 @@ export const BLANK = '<span class="blank"></span>';
 // ---------------------------------------------------------------- regions
 export const REGIONS = {
   us: {
-    key: 'us', label: 'United States', board: 'Common Core', grade: 'Grade', cur: '$', paper: 'letter',
+    key: 'us', label: 'United States', board: 'FCPS / Virginia SOL', grade: 'Grade', cur: '$', paper: 'letter',
     hcf: 'GCF', hcfLong: 'greatest common factor', m: 'meter', l: 'liter', bod: 'PEMDAS',
     names: ['Maya', 'Liam', 'Noah', 'Emma', 'Carlos', 'Ava', 'Ethan', 'Zoe'],
     items: ['stickers', 'marbles', 'pencils', 'cookies', 'baseball cards', 'beads'],

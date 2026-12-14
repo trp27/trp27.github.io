@@ -220,3 +220,12 @@ svg.viz { max-width: 100%; height: auto; } .viz-title { font-weight: 700; font-s
   .ws-key { border-top: 0; margin-top: 0; padding-top: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
+/* Curriculum plan (USA track) and the newer skills */
+.plan-note { color: var(--muted); font-size: 0.9rem; margin: 6px 0 4px; } .plan-note a { color: var(--brand); }
+h2.quarter { font-size: 1.15rem; margin: 26px 0 0; padding-top: 12px; border-top: 2px solid var(--line); }
+.strand.unit h3 { font-size: 1rem; margin: 0 0 10px; }
+.gap { color: var(--muted); font-size: 0.85rem; margin: 8px 0 0; }
+.pips i.out { opacity: 0.35; }
+.objs { display: inline-grid; grid-template-columns: auto auto; gap: 6px 18px; font-size: 1.7rem; line-height: 1.2; }
+.objs.line { display: block; font-size: 2rem; letter-spacing: 0.15em; }
+table.io { border-collapse: collapse; font-size: 1.1rem; } table.io th, table.io td { border: 2px solid #1f2544; padding: 6px 14px; text-align: center; min-width: 2.5em; } table.io th { background: #ede8ff; text-align: left; }

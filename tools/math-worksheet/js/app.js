@@ -1,6 +1,6 @@
 // App shell: navigation, settings and routing.
 import { REGIONS, R, loc } from './util.js';
-import { SKILLS } from './skills.js';
+import { SKILLS, localise } from './skills.js';
 import { load, state, profile, setActive, addProfile, renameProfile, removeProfile, setRegionKey } from './store.js';
 import { renderBrowser, renderSession } from './practice.js';
 import { renderWorksheets } from './worksheet.js';
@@ -72,9 +72,10 @@ function route() {
   try { window.speechSynthesis?.cancel(); } catch { /* ignore */ }
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const key = parts[0] || 'home';
+  localise();
   drawNav(key);
   document.body.dataset.route = key;
-  if (key === 'practice' && parts[1]) renderSession(main, decodeURIComponent(parts[1]));
+  if (key === 'practice' && parts[1]) renderSession(main, decodeURIComponent(parts[1]), parts[2]);
   else if (key === 'practice') renderBrowser(main);
   else if (key === 'worksheets') renderWorksheets(main);
   else if (key === 'progress') renderProgress(main);
