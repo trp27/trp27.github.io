@@ -41,7 +41,9 @@ function buildToday() {
   if (going) { for (let i = 0; i < 3; i++) items.push({ skill: going }); parts.push(`3 on ${going.name} to keep going`); used.add(going.id); }
   if (items.length < 9) {
     const g = state.settings.grade || 0;
-    const fresh = shuffle(SKILLS.filter((s) => !used.has(s.id) && !peek(s.id)?.att && inGrade(s, g))).slice(0, items.length ? 1 : 3);
+    // New skills come from the start of the grade band first, so a new child begins with the basics.
+    const fresh = shuffle(SKILLS.filter((s) => !used.has(s.id) && !peek(s.id)?.att && inGrade(s, g)))
+      .sort((a, b) => a.grades[0] - b.grades[0]).slice(0, items.length ? 1 : 3);
     for (const s of fresh) { for (let i = 0; i < 3; i++) items.push({ skill: s }); parts.push(`3 on ${s.name}, new for you`); }
   }
   // Mix the skills together: mixed practice helps memory more than one topic at a time.
@@ -63,6 +65,7 @@ export function renderToday(root) {
     </div>
     ${openAssignments().length ? `<section class="strand"><h2>📋 Set for you</h2><div class="skill-grid">${assignmentCards()}</div></section>` : ''}
     <section class="card plan"><h2>${doneToday ? 'Done today. Another round?' : 'Today\'s plan'}</h2><ul>${plan.parts.map((x) => `<li>${x}</li>`).join('')}</ul>
+      ${SKILLS.some((s) => peek(s.id)?.att) ? '' : '<p class="muted">New here? A <a href="#/placement">placement check</a> finds the right starting level for every skill in a grade.</p>'}
       <button type="button" class="btn primary big" id="btn-start">${doneToday ? 'Do another round' : 'Start'} →</button></section></div>`;
   root.querySelector('#btn-start').addEventListener('click', () => {
     const items = plan.items, requeued = new Set();

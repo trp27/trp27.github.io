@@ -1,6 +1,6 @@
 // Parent view: build and print worksheets from the same skill library.
-import { SKILLS, STRANDS, skillById, makeProblem } from './skills.js';
-import { R, loc } from './util.js';
+import { SKILLS, STRANDS, skillById, makeProblem, levelFacts } from './skills.js';
+import { R, loc, shuffle, withSeed, newSeed, seedCode, codeSeed } from './util.js';
 import { answerHtml } from './check.js';
 import { state, save } from './store.js';
 import { gradeLabel, gradeChoices, gradeName, inGrade } from './practice.js';
@@ -14,17 +14,41 @@ function levelFor(skill, setting, i, n) {
   return n <= 1 ? 0 : Math.min(L - 1, Math.floor((i / n) * L));
 }
 
+// Fact skills deal from a shuffled deck per level, so a sheet uses every fact before any repeats.
+// Levels overlap (the mixed level holds earlier facts), so facts used anywhere on the sheet are skipped.
+function dealer(skill) {
+  const decks = {}, used = new Set();
+  return (lv) => {
+    const all = levelFacts(skill, lv);
+    if (!all.length) return null;
+    if (!decks[lv]?.some((k) => !used.has(k))) decks[lv] = shuffle(all.filter((k) => !used.has(k)).length ? all.filter((k) => !used.has(k)) : all);
+    let k = decks[lv].pop();
+    while (used.has(k) && decks[lv].length) k = decks[lv].pop();
+    used.add(k);
+    return k;
+  };
+}
+
+// Same settings + same seed always give the same sheet, so a sheet code reprints it.
 function build(cfg) {
-  const ids = Object.keys(cfg.skills).filter(skillById);
-  if (!ids.length) return [];
-  const per = Math.floor(cfg.count / ids.length), extra = cfg.count % ids.length;
-  const sections = [];
-  ids.forEach((id, k) => {
-    const skill = skillById(id), n = per + (k < extra ? 1 : 0), seen = [], items = [];
-    for (let i = 0; i < n; i++) { const p = makeProblem(skill, levelFor(skill, cfg.skills[id], i, n), seen); seen.push(p.q); items.push(p); }
-    if (n) sections.push({ skill, items, setting: cfg.skills[id] });
+  return withSeed(cfg.seed, () => {
+    const ids = Object.keys(cfg.skills).filter(skillById);
+    if (!ids.length) return [];
+    const per = Math.floor(cfg.count / ids.length), extra = cfg.count % ids.length;
+    const sections = [];
+    ids.forEach((id, k) => {
+      const skill = skillById(id), n = per + (k < extra ? 1 : 0), seen = [], items = [];
+      const deal = skill.make ? dealer(skill) : null;
+      for (let i = 0; i < n; i++) {
+        const lv = levelFor(skill, cfg.skills[id], i, n);
+        const p = makeProblem(skill, lv, seen, deal ? deal(lv) : null);
+        seen.push(p.q); items.push(p);
+      }
+      if (n) sections.push({ skill, items, setting: cfg.skills[id] });
+    });
+    sections.mixed = shuffle(sections.flatMap((s) => s.items.map((p) => ({ p, s }))));
+    return sections;
   });
-  return sections;
 }
 
 const answerArea = (p, roomy) => {
@@ -46,7 +70,7 @@ function paperHtml(cfg, sections) {
   const roomy = cfg.layout === 'roomy';
   const title = cfg.title.trim() || (sections.length === 1 ? sections[0].skill.name : loc('Maths Practice'));
   const sub = sections.map((s) => s.skill.name).join(' · ');
-  let items = sections.flatMap((s) => s.items.map((p) => ({ p, s })));
+  const items = sections.mixed;
   const itemHtml = ({ p }) => `<li class="ws-item${p.visual ? ' has-visual' : ''}${p.stack ? ' has-stack' : ''}">
       <div class="ws-q">${p.q}</div>${p.visual ? `<div class="ws-visual">${p.visual}</div>` : ''}
       ${p.stack ? `<div class="stack"><span>${p.stack.top}</span><span><em>${p.stack.op}</em>${p.stack.bottom}</span></div><div class="ws-stack-space"></div>` : ''}
@@ -56,22 +80,22 @@ function paperHtml(cfg, sections) {
     body = sections.map((s) => `<section class="ws-section"><h3>${s.skill.name}<span>${s.setting === 'mix' ? 'easier to harder' : s.skill.levels[Math.min(s.skill.levels.length - 1, +s.setting)].name}</span></h3>
       <ol class="ws-grid ${cfg.layout}">${s.items.map((p) => itemHtml({ p })).join('')}</ol></section>`).join('');
   } else {
-    for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
     body = `<ol class="ws-grid ${cfg.layout}">${items.map(itemHtml).join('')}</ol>`;
   }
   const ordered = cfg.group ? sections.flatMap((s) => s.items) : items.map((x) => x.p);
   let key = '';
   if (cfg.key !== 'none') {
-    key = `<section class="ws-key"><header class="ws-head"><div><h2>Answer key</h2><p>${esc(title)}</p></div></header>
+    key = `<section class="ws-key"><header class="ws-head"><div><h2>Answer key</h2><p>${esc(title)} · Sheet code ${seedCode(cfg.seed)}</p></div></header>
       <ol class="ws-key-list ${cfg.key}">${ordered.map((p) => `<li><b>${keyAnswer(p)}</b>${cfg.key === 'steps' ? `<div class="ws-key-steps">${p.steps.filter((s) => !s.includes('<svg')).join(' ')}</div>` : ''}</li>`).join('')}</ol></section>`;
   }
   return `<header class="ws-head"><div><h2>${esc(title)}</h2><p>${sub}</p></div>
       <div class="ws-meta"><span>Name: <i>${esc(cfg.student)}</i></span><span>Date: <i></i></span><span>Score: <i class="short"></i> / ${total}</span></div></header>
-    ${body}<footer class="ws-foot">Made with Math Practice Lab</footer>${key}`;
+    ${body}<footer class="ws-foot">Made with Math Practice Lab · Sheet code <b>${seedCode(cfg.seed)}</b></footer>${key}`;
 }
 
 export function renderWorksheets(root) {
   const cfg = { ...defaults(), ...(state.sheet || {}) };
+  if (!Number.isFinite(cfg.seed)) cfg.seed = newSeed();
   cfg.skills = { ...(state.sheet?.skills || defaults().skills) };
   let sections = [];
 
@@ -92,7 +116,8 @@ export function renderWorksheets(root) {
   root.innerHTML = `<div class="page ws-page">
     <aside class="ws-controls card no-print">
       <h1>Worksheet maker</h1>
-      <p class="muted">Choose skills, then print or save as PDF. Every worksheet is new.</p>
+      <nav class="tabs" aria-label="Printables"><a class="on" aria-current="page" href="#/worksheets">Mixed worksheet</a><a href="#/tables">Times table sheets</a></nav>
+      <p class="muted">Choose skills, then print or save as PDF. Each sheet has a code: type it in later to reprint the same questions.</p>
       <div class="ws-buttons">
         <button type="button" class="btn primary" id="ws-print">🖨️ Print / Save PDF</button>
         <button type="button" class="btn" id="ws-new">🎲 New questions</button>
@@ -109,6 +134,9 @@ export function renderWorksheets(root) {
       <h2>3. Heading</h2>
       <label class="field">Title <input type="text" id="ws-title" maxlength="60" placeholder="${loc('Maths Practice')}" value="${esc(cfg.title)}"></label>
       <label class="field">Student name <input type="text" id="ws-student" maxlength="40" placeholder="Leave blank to write it in" value="${esc(cfg.student)}"></label>
+      <h2>4. Reprint a sheet</h2>
+      <div class="add-row"><input type="text" id="ws-code" maxlength="8" placeholder="Sheet code" aria-label="Sheet code" autocapitalize="characters"><button type="button" class="btn" id="ws-load">Load</button></div>
+      <p class="muted" id="ws-code-msg" role="status">This sheet's code is <b>${seedCode(cfg.seed)}</b>. Codes reprint with the same skills and settings.</p>
     </aside>
     <div class="ws-preview"><div class="paper" id="paper"></div></div></div>`;
 
@@ -125,7 +153,11 @@ export function renderWorksheets(root) {
     $('#paper').innerHTML = sections.length ? paperHtml(cfg, sections) : '<p class="empty">Tick at least one skill on the left to build a worksheet.</p>';
     pageStyle();
   };
-  const regen = () => { cfg.count = Math.max(4, Math.min(80, Math.round(+cfg.count) || 20)); sections = build(cfg); paint(); state.sheet = cfg; save(); };
+  const regen = () => {
+    cfg.count = Math.max(4, Math.min(80, Math.round(+cfg.count) || 20));
+    sections = build(cfg); paint(); state.sheet = cfg; save();
+    $('#ws-code-msg').innerHTML = `This sheet's code is <b>${seedCode(cfg.seed)}</b>. Codes reprint with the same skills and settings.`;
+  };
   const drawPicker = () => { $('#ws-picker').innerHTML = pickerHtml(); };
 
   $('#ws-picker').addEventListener('change', (e) => {
@@ -142,7 +174,13 @@ export function renderWorksheets(root) {
   const bind = (id, key, ev = 'change', regenerate = true) => $(id).addEventListener(ev, (e) => { cfg[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (regenerate) regen(); else { paint(); state.sheet = cfg; save(); } });
   bind('#ws-count', 'count'); bind('#ws-layout', 'layout', 'change', false); bind('#ws-key', 'key', 'change', false); bind('#ws-paper', 'paper', 'change', false);
   bind('#ws-group', 'group', 'change', false); bind('#ws-title', 'title', 'input', false); bind('#ws-student', 'student', 'input', false);
-  $('#ws-new').addEventListener('click', regen);
+  $('#ws-new').addEventListener('click', () => { cfg.seed = newSeed(); regen(); });
+  $('#ws-load').addEventListener('click', () => {
+    const n = codeSeed($('#ws-code').value);
+    if (n === null) { $('#ws-code-msg').textContent = 'That code has a letter that is not used in sheet codes. Check it and try again.'; return; }
+    cfg.seed = n; regen();
+  });
+  $('#ws-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('#ws-load').click(); } });
   $('#ws-print').addEventListener('click', () => window.print());
 
   drawPicker(); regen();

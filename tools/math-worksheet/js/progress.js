@@ -25,7 +25,7 @@ function weekHtml() {
     <div class="week-grid"><div class="week-bars" role="img" aria-label="Questions answered each day this week">${days.map((x) => `<div class="wb"><span class="wb-bar" style="height:${(x.d.q / max) * 100}%"><i style="height:${x.d.q ? (x.d.ok / x.d.q) * 100 : 0}%"></i></span><b>${x.d.q || ''}</b><small>${WD[new Date(x.t).getDay()]}</small></div>`).join('')}</div>
     <ul class="week-facts"><li><b>${q}</b> questions, <b>${q ? Math.round((ok / q) * 100) : 0}%</b> right</li><li><b>${mins}</b> minutes of practice</li><li><b>${fl}</b> facts became fluent</li><li>🔥 <b>${dayStreak()}</b>-day streak</li>
       <li>${weak.length ? `Needs support: ${weak.map((s) => `<a href="#/practice/${s.id}">${s.name}</a>`).join(', ')}` : 'No skill is struggling right now'}</li>
-      ${due.length ? `<li>Review check due: ${due.map((s) => s.name).join(', ')}</li>` : ''}<li>${mistakes().length} questions in the mistake notebook</li></ul></div>
+      ${due.length ? `<li>Review check due: ${due.map((s) => s.name).join(', ')}</li>` : ''}<li>${mistakes().length} question${mistakes().length === 1 ? "" : "s"} in the mistake notebook</li></ul></div>
     <p class="muted small">Bars show questions per day; the dark part is the share answered correctly.</p></section>`;
 }
 
