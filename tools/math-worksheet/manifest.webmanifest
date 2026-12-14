@@ -1,0 +1,14 @@
+{
+  "name": "Math Practice Lab",
+  "short_name": "Maths Lab",
+  "description": "Elementary maths practice with instant explanations and printable worksheets.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#5b3df5",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
