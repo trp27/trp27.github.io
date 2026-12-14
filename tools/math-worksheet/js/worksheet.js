@@ -3,7 +3,7 @@ import { SKILLS, STRANDS, skillById, makeProblem } from './skills.js';
 import { R, loc } from './util.js';
 import { answerHtml } from './check.js';
 import { state, save } from './store.js';
-import { gradeLabel } from './practice.js';
+import { gradeLabel, gradeChoices, gradeName, inGrade } from './practice.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const defaults = () => ({ skills: { 'times-tables': 'mix', 'division-facts': 'mix' }, count: 20, layout: 'roomy', key: 'answers', paper: R().paper, title: '', student: '', group: true, grade: 0 });
@@ -83,7 +83,7 @@ export function renderWorksheets(root) {
         <option value="mix">Mixed: easier to harder</option>${s.levels.map((l, i) => `<option value="${i}" ${String(cfg.skills[s.id]) === String(i) ? 'selected' : ''}>${i + 1}. ${l.name}</option>`).join('')}</select></div>`;
   };
   const pickerHtml = () => STRANDS.map((st) => {
-    const items = SKILLS.filter((s) => s.strand === st && (!cfg.grade || (s.grades[0] <= cfg.grade && cfg.grade <= s.grades[1]) || s.id in cfg.skills));
+    const items = SKILLS.filter((s) => s.strand === st && (inGrade(s, cfg.grade) || s.id in cfg.skills));
     if (!items.length) return '';
     const chosen = items.filter((s) => s.id in cfg.skills).length;
     return `<details class="pick-group" ${chosen ? 'open' : ''}><summary>${st}${chosen ? ` <b>${chosen}</b>` : ''}</summary>${items.map(skillRow).join('')}</details>`;
@@ -98,7 +98,7 @@ export function renderWorksheets(root) {
         <button type="button" class="btn" id="ws-new">🎲 New questions</button>
       </div>
       <h2>1. Skills</h2>
-      <label class="field">Show skills for <select id="ws-grade"><option value="0">All grades</option>${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${cfg.grade === n ? 'selected' : ''}>${R().grade} ${n}</option>`).join('')}</select></label>
+      <label class="field">Show skills for <select id="ws-grade"><option value="0">All grades</option>${gradeChoices().map((n) => `<option value="${n}" ${cfg.grade === n ? 'selected' : ''}>${gradeName(n)}</option>`).join('')}</select></label>
       <div id="ws-picker"></div>
       <h2>2. Layout</h2>
       <label class="field">Number of questions <input type="number" id="ws-count" min="4" max="80" step="1" value="${cfg.count}"></label>
@@ -138,7 +138,7 @@ export function renderWorksheets(root) {
     } else if (t.dataset.level) cfg.skills[t.dataset.level] = t.value;
     regen();
   });
-  $('#ws-grade').addEventListener('change', (e) => { cfg.grade = +e.target.value; drawPicker(); state.sheet = cfg; save(); });
+  $('#ws-grade').addEventListener('change', (e) => { cfg.grade = e.target.value === 'K' ? 'K' : +e.target.value; drawPicker(); state.sheet = cfg; save(); });
   const bind = (id, key, ev = 'change', regenerate = true) => $(id).addEventListener(ev, (e) => { cfg[key] = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (regenerate) regen(); else { paint(); state.sheet = cfg; save(); } });
   bind('#ws-count', 'count'); bind('#ws-layout', 'layout', 'change', false); bind('#ws-key', 'key', 'change', false); bind('#ws-paper', 'paper', 'change', false);
   bind('#ws-group', 'group', 'change', false); bind('#ws-title', 'title', 'input', false); bind('#ws-student', 'student', 'input', false);
